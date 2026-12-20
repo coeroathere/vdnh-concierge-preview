@@ -60,9 +60,9 @@ $('#faq').innerHTML=data.faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'
 $('#max').href=data.contacts.max;
 $('#total').textContent=pad(offers.length);
 const drawCard=(o,i)=>`<article class="offer">
-<img class="plinth" src="assets/column.webp" alt="">
+<img class="plinth" src="assets/column.webp" loading="lazy" decoding="async" alt="">
 <button data-index="${i}" aria-label="${o.name}, ${metadata[o.id]}, ${o.fromRubPerGuest?'от '+money(o.fromRubPerGuest)+' за гостя':'по запросу'}">
-<div class="card-bg"><img src="assets/${imageNames[o.id]}.webp" alt=""></div>
+<div class="card-bg"><img src="assets/${imageNames[o.id]}.webp" loading="lazy" decoding="async" alt=""></div>
 <svg viewBox="0 0 317.01 438.19" class="rim" aria-hidden="true">
 <defs><linearGradient id="gold${i}" x2="95%" y2="60%"><stop stop-color="#88562b"/><stop offset=".23" stop-color="#ffecb9"/><stop offset=".5" stop-color="#c59a63"/><stop offset=".78" stop-color="#ffebba"/><stop offset="1" stop-color="#a57740"/></linearGradient>
 <linearGradient id="flash${i}" class="glint" gradientUnits="userSpaceOnUse" x1="25" y1="170" x2="300" y2="267"><stop stop-color="#fff3c2" stop-opacity="0"/><stop offset=".41" stop-color="#ffdea1" stop-opacity=".1"/><stop offset=".51" stop-color="#fffce7"/><stop offset=".63" stop-color="#ffe4a8" stop-opacity=".14"/><stop offset="1" stop-color="#ffe3a1" stop-opacity="0"/></linearGradient></defs>

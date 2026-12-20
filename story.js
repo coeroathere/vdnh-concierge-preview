@@ -17,9 +17,16 @@ const story = (() => {
  lengthPath.setAttribute('d',M.KEYHOLE_PATH);
  const perimeter=lengthPath.getTotalLength();
  const images={};
- for(const k of ['arch','guide','room','map','arrival','winter-2027']) {
-   const img=images[k]=new Image();
-   img.onload=()=>paint(last);img.src='assets/'+k+'.webp';
+ const imageThresholds=[['arrival',.08],['guide',.52],['arch',.93],['map',1.72],['room',2.45],['winter-2027',4.72]];
+ for(const [key] of imageThresholds){
+   const image=images[key]=new Image();
+   image.onload=()=>paint(last);
+ }
+ function prepareImages(p){
+   for(const [key,threshold] of imageThresholds){
+     const image=images[key];
+     if(p>=threshold&&!image.hasAttribute('src'))image.src='assets/'+key+'.webp';
+   }
  }
  const sparks=[];
  for (const [light,rim] of [['#fff5cd','#ffca62'],['#fff2e3','#e6ab5e']]){
@@ -254,12 +261,18 @@ const story = (() => {
  const panels=reduced?[]:Array.from({length:9},(_,i)=>{
    const img=new Image();
    img.onload=()=>{if(last>0&&last<1.1)paint(last)};
-   img.src='assets/intro/plate-'+i+'.webp';return img;
+   if(i===0)img.src='assets/intro/plate-0.webp';
+   return img;
  });
  function firstReveal(p){
    // The first frames develop while the title is receding. Keep the original clock from frame 84.
    const f=Math.min(175,Math.max(84*p/.5508,(p-.09)*175/.96));
-   const cell=Math.floor(f), grid=panels[cell>>4];
+   const cell=Math.floor(f), panel=cell>>4, grid=panels[panel];
+   if(p>0){
+     for(let i=panel;i<Math.min(panel+4,panels.length);i++){
+       if(!panels[i].hasAttribute('src'))panels[i].src='assets/intro/plate-'+i+'.webp';
+     }
+   }
    lockup.style.visibility=f>0&&f<137?'visible':'hidden';
    if(f>0&&f<137){
      logo.clearRect(0,0,w,h);
@@ -272,7 +285,7 @@ const story = (() => {
    if(f>84)portal(time(f,84,175),'arrival',p);
  }
  function paint(p){
-   last=p;if(!w||reduced)return;lastPaint=performance.now();selectClips(p);
+   last=p;if(!w||reduced)return;lastPaint=performance.now();prepareImages(p);selectClips(p);
    const leave=mix(p,0,.15);
    display(hero,1-leave,-leave*14);
    hero.style.filter=leave>0&&leave<1?'blur('+(leave*14)+'px)':'none';
