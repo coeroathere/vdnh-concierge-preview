@@ -23,9 +23,9 @@
 .verse em,.verse i{display:inline}
 .moving #hero h1 em{display:inline}
 .moving #hero h1 .verse{white-space:nowrap}
-.moving #routes{height:565svh}
-.moving #chapters{margin-top:-235svh;position:relative;pointer-events:none}
-.moving .chapter-stage{position:sticky;top:0;isolation:isolate;height:100svh;overflow:hidden}
+.moving #routes{height:calc(var(--h) * 5.65)}
+.moving #chapters{margin-top:calc(var(--h) * -2.35);position:relative;pointer-events:none}
+.moving .chapter-stage{position:sticky;top:0;isolation:isolate;height:var(--h);overflow:hidden}
 .moving #chapters .chapter-stage>section{position:absolute;inset:0;height:100%;width:100%;min-height:0;visibility:hidden;pointer-events:auto}
 .moving #gift{padding-block:7svh}
 .gift-photo{transform-origin:65% 50%;will-change:transform}
@@ -61,7 +61,7 @@
 @media(max-width:640px){
  .moving #hero h1 .verse:nth-child(2){font-size:1.16em}
  .moving #hero h1 em{font-size:1em}
- .moving #gift{padding-bottom:10svh}
+ .moving #gift{padding-bottom:max(10svh,calc(env(safe-area-inset-bottom,0px) + 32px))}
  .offer{top:31%}
  .tracery{background-size:93px auto}
  #questions summary{font-size:15px}

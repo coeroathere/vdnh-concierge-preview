@@ -30,7 +30,7 @@ function movie(){
  if(video.dataset.layout===name)return;
  video.dataset.layout=name;
  const t=video.currentTime;
- video.src='assets/'+name+'.mp4';
+ video.src='assets/'+name+'.mp4?v=2';
  video.autoplay=!manualPause;
  video.addEventListener('loadedmetadata',()=>{if(t)video.currentTime=t;syncFilm()},{once:true});
 }
@@ -149,7 +149,7 @@ cards.forEach((card,i)=>card.querySelector('button').onclick=e=>{
  if(i!==active)moveCard(i);else booking(offers[i].id);
 });
 const journey=$('.journey');
-if(!reduced)journey.style.height=((story.finish+2)*100)+'svh';
+if(!reduced)journey.style.height='calc(var(--h) * '+(story.finish+2)+')';
 function go(id){
  if(menu.open)menu.close();
  requestAnimationFrame(()=>{
@@ -173,6 +173,19 @@ if(!reduced){
  const playhead={frame:0};
  gsap.to(playhead,{frame:story.finish,ease:'none',onUpdate:()=>story.paint(story.frameAt(playhead.frame)),
  scrollTrigger:{trigger:journey,start:'top top',end:()=>story.stage.clientHeight*story.finish,scrub:.36}});
+ // A mobile toolbar can change the CSS viewport without a desktop-style resize.
+ let stageHeight=story.stage.clientHeight;
+ let viewportRefresh=0;
+ new ResizeObserver(()=>{
+   const nextHeight=story.stage.clientHeight;
+   if(nextHeight===stageHeight)return;
+   stageHeight=nextHeight;
+   cancelAnimationFrame(viewportRefresh);
+   viewportRefresh=requestAnimationFrame(()=>{
+     window.chapters?.measure();
+     ScrollTrigger.refresh();
+   });
+ }).observe(story.stage);
  wheelTween=gsap.to(slider,{value:count-1,ease:'none',onUpdate:()=>{if(!wrapping)carousel(easeSlot(slider.value))},
  scrollTrigger:{trigger:routes,start:()=>routes.offsetTop+.24*routeTravel(),end:()=>routes.offsetTop+.93*routeTravel(),scrub:.38,
  snap:{snapTo:1/(count-1),directional:false,inertia:false,delay:.13,duration:{min:.18,max:.4},ease:'power2.inOut'}}});

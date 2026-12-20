@@ -62,16 +62,18 @@ const story = (() => {
    allowed=on;
    Object.values(clips).forEach(playClip);
  }
- if(!reduced)for(const [id,from,to] of [['arrival',.595,1.34],['guide',1.12,2.1]]){
+ if(!reduced)for(const [id,from,to,prefetch] of [['arrival',.595,1.34,.10],['guide',1.12,2.1,.64]]){
    const el=document.createElement('video');
    el.muted=true;el.playsInline=true;el.preload='auto';
-   clips[id]={el,from,to,active:false};
+   clips[id]={el,id,from,to,prefetch,active:false};
    el.addEventListener('loadeddata',()=>{if(clips[id].active)paint(last)});
    el.addEventListener('ended',()=>{if(clips[id].active)paint(last)});
-   el.src='assets/'+id+'.mp4';
  }
  function selectClips(p){
    for(const shot of Object.values(clips)){
+     if(p>=shot.prefetch&&p<shot.to&&!shot.el.hasAttribute('src')){
+       shot.el.src='assets/'+shot.id+'.mp4?v=2';
+     }
      const active=p>=shot.from&&p<shot.to;
      if(shot.active!==active){shot.active=active;playClip(shot)}
    }
@@ -85,14 +87,15 @@ const story = (() => {
     const a=iw*k,b=ih*k;
     ctx.drawImage(im,(w-a)*x,(h-b)*y,a,b);
  }
- function shade(dark,light,full=false,c=canvas.getContext('2d')) {
+ function shade(dark,light,full=false,c=canvas.getContext('2d'),strength=1) {
+   c.save();c.globalAlpha*=strength;
    const mobile=w/h<.94;
    const g=c.createLinearGradient(0,0,mobile?0:w,mobile?h:0);
    g.addColorStop(0,mobile?light:dark);g.addColorStop(mobile?.86:.8,mobile?dark:light);
    c.fillStyle=g;c.fillRect(0,0,w,h);
    const v=c.createLinearGradient(0,0,0,h);
    v.addColorStop(0,'#050d1585');v.addColorStop(.28,'#1716130d');v.addColorStop(1,full?'#1318199c':'#11141742');
-   c.fillStyle=v;c.fillRect(0,0,w,h);
+   c.fillStyle=v;c.fillRect(0,0,w,h);c.restore();
  }
  function view(key,p,c=canvas.getContext('2d')) {
     if(key==='winter'){
@@ -109,7 +112,8 @@ const story = (() => {
       shade('#0c171bd1','#2217090a',false,c);
     }else{
       picture('room',1+.37*mix(p,3.5,5.5),.57,.63);
-      shade('#13171998','#161a1c50',true);
+      const lights=1-mix(p,4.38,4.79);
+      shade('#13171998','#161a1c50',true,c,1-.74*lights);
     }
  }
  // Mask is rendered below the outlines. Feathering only touches a quarter-size alpha buffer.
@@ -119,14 +123,17 @@ const story = (() => {
    if(progress>=1){view(key,p,c);return}
    const f=84+91*progress, fit=M.openingKeyholeFit(f), k=M.kFront(f),
          scale=(key==='arrival'?unit:Math.hypot(w,h)/4200)*fit, radius=scale*M.K*k*Math.max(.02,M.maskGrow(f));
-   const alpha=Math.max(M.openingMaskOpacity(f),.72*smooth(time(f,84,100)));
+   // The family's shot is opaque as soon as the opening reaches a few pixels.
+   const isArrival=key==='arrival';
+   const alpha=isArrival ? .96+.04*mix(f,92,98) : Math.max(M.openingMaskOpacity(f),.72*smooth(time(f,84,100)));
    if(f>=137)view(key,p,c);
    else if(f>92){
      // Destination is initially transparent. For a second reveal keep the outgoing plate under it.
      const aa=matte.width/w,bb=matte.height/h;
      a.clearRect(0,0,matte.width,matte.height);
      a.save();a.translate(matte.width/2,matte.height/2);
-     a.filter='blur('+Math.min(16,M.featherPx(f)*M.openingMaskFeather(f)*scale*aa)+'px)';
+     const edge=M.featherPx(f)*M.openingMaskFeather(f)*scale*aa;
+     a.filter='blur('+Math.min(isArrival?1.8:16,isArrival?edge*.52:edge)+'px)';
      a.scale(aa*radius,bb*radius);a.translate(-M.CXB,-M.CYB);a.fillStyle='white';a.fill(shape);a.restore();
      view(key,p,c);
      c.save();c.globalAlpha=alpha;c.globalCompositeOperation='destination-in';c.drawImage(matte,0,0,w,h);c.restore();

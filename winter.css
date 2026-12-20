@@ -9,8 +9,8 @@ header.through .brand{opacity:0;pointer-events:none}
 #menu nav{gap:clamp(10px,2.4svh,32px)}
 #menu nav a{font-size:clamp(33px,min(4.1vw,6.6svh),62px)}
 nav a[href="#winter"] em{color:var(--gold)}
-#winter{position:relative;height:330svh;background:#0a1422}
-.winter-stage{height:100svh;position:sticky;top:0;overflow:hidden;isolation:isolate}
+#winter{position:relative;height:calc(var(--h) * 3.3);background:#0a1422}
+.winter-stage{height:var(--h);position:sticky;top:0;overflow:hidden;isolation:isolate}
 .dusk{background:linear-gradient(180deg,#0d1b3470,#0a142382 55%,#0a1423ad),url(assets/sunset.webp) 50% 42%/cover}
 .winter-stage:after{content:'';background:linear-gradient(90deg,rgba(3,10,19,.76),rgba(8,15,23,.60) 30%,transparent 65%),linear-gradient(180deg,#06162e6b,transparent 23%,transparent 77%,#07102159);opacity:var(--night,0)}
 .december,.winter-copy{position:absolute;top:50%;transform:translateY(-50%)}
@@ -28,7 +28,7 @@ nav a[href="#winter"] em{color:var(--gold)}
 html.still #routes{margin:0;pointer-events:auto}
 html.still .hall,html.still .winter-copy{visibility:visible}
 html.still .december,html.still #lockup{display:none}
-html.still #winter{height:100svh}
+html.still #winter{height:var(--h)}
 html.still .dusk{background-image:url(assets/winter-2027.webp);background-position:66% 34%}
 html.still .winter-stage:after{opacity:1}
 #cookie{
@@ -67,7 +67,7 @@ body.touring #cookie{display:none!important}
 }
 @media(max-aspect-ratio:1/1){
  .winter-stage:after{background:linear-gradient(180deg,#07192c54,transparent 23%,#040c1726 34%,#060f1bd6 61%,#030f1ef5)}
- .winter-copy{left:7%;width:86%;top:auto;bottom:6%;transform:none}
+ .winter-copy{left:7%;width:86%;top:auto;bottom:max(6%,calc(env(safe-area-inset-bottom,0px) + 12px));transform:none}
  .winter-copy h2{font-size:min(12vw,8svh);margin:1.8svh 0;line-height:.96}
  .winter-copy h2 br{display:none}.winter-copy h2 em:before{content:' '}
  .winter-copy p{font-size:clamp(13px,1.82svh,17px);line-height:1.5;width:min(100%,495px)}
@@ -77,7 +77,7 @@ body.touring #cookie{display:none!important}
 }
 @media(max-width:640px){
  #tour-start{font-size:9px;letter-spacing:.09em;gap:6px;justify-self:end}
- #cookie{bottom:16px;right:5%;width:90%;padding:14px;font-size:12px;background:#ffffff21}
+ #cookie{bottom:max(16px,env(safe-area-inset-bottom,0px));right:5%;width:90%;padding:14px;font-size:12px;background:#ffffff21}
  .consent{gap:10px}
  .consent button{height:44px}
  #allow{padding:0 16px}
