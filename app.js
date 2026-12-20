@@ -66,12 +66,6 @@ const drawCard=(o,i)=>`<article class="offer">
 <img class="plinth" src="assets/column.webp" loading="lazy" decoding="async" alt="">
 <button data-index="${i}" aria-label="${o.name}, ${metadata[o.id]}, ${o.fromRubPerGuest?'от '+money(o.fromRubPerGuest)+' за гостя':'по запросу'}">
 <div class="card-bg"><img sizes="${cardSizes}" srcset="${cardSources(imageNames[o.id])}" src="assets/cards/${imageNames[o.id]}-600.webp" loading="lazy" decoding="async" alt=""></div>
-<svg viewBox="0 0 317.01 438.19" class="rim" aria-hidden="true">
-<defs><linearGradient id="gold${i}" x2="95%" y2="60%"><stop stop-color="#88562b"/><stop offset=".23" stop-color="#ffecb9"/><stop offset=".5" stop-color="#c59a63"/><stop offset=".78" stop-color="#ffebba"/><stop offset="1" stop-color="#a57740"/></linearGradient>
-<linearGradient id="flash${i}" class="glint" gradientUnits="userSpaceOnUse" x1="25" y1="170" x2="300" y2="267"><stop stop-color="#fff3c2" stop-opacity="0"/><stop offset=".41" stop-color="#ffdea1" stop-opacity=".1"/><stop offset=".51" stop-color="#fffce7"/><stop offset=".63" stop-color="#ffe4a8" stop-opacity=".14"/><stop offset="1" stop-color="#ffe3a1" stop-opacity="0"/></linearGradient></defs>
-<path d="${data.rim[0]}" stroke="url(#gold${i})" stroke-width="2.6"/><path d="${data.rim[1]}" stroke="url(#gold${i})" stroke-width=".85"/>
-<path class="rim-light" d="${data.rim[0]}" stroke="url(#flash${i})" stroke-width="3.2"/>
-<path class="rim-light" d="${data.rim[1]}" stroke="url(#flash${i})" stroke-width="1.5"/></svg>
 <svg class="star"><use href="#star"/></svg>
 <span class="title">${o.name}</span><span class="meta">${metadata[o.id]}</span>
 <span class="price">${o.fromRubPerGuest?'от '+money(o.fromRubPerGuest):'По запросу'}</span><span class="detail">Подробнее</span>
@@ -102,16 +96,14 @@ function carousel(pos){
   card.style.transform='translate3d(calc(-50% + '+(Math.sin(theta)*radius)+'px),'+
     (radius*(1-Math.cos(theta)))+'px,0) rotateZ('+theta+'rad) scale('+scale+')';
   card.style.opacity=1-smoothStep((n-1.13)/.68);
+  card.style.setProperty('--light',.32+.4*lit);
   card.style.visibility=n<1.82?'visible':'hidden';
   card.style.pointerEvents=n<1.41?'auto':'none';
   card.style.zIndex=String(20-Math.round(n*6));
-  card.style.filter='brightness('+(.58+.48*lit)+') saturate('+(.71+.42*lit)+')';
   const sweep=Math.max(-1,Math.min(1,.61+yaw/38));
-  face.style.setProperty('--edge-depth',(-Math.sin(yaw*Math.PI/180)*3)+'px');
   card.style.setProperty('--beam',(50-88*sweep)+'%');
   card.style.setProperty('--shine',String(.12+.88*Math.max(0,1-sweep*sweep)));
-  card.querySelector('.glint').setAttribute('gradientTransform','translate('+(-345*sweep)+' 0)');
-  card.querySelector('button').tabIndex=i===center?0:-1;
+  face.tabIndex=i===center?0:-1;
  });
 }
 // Keep the scroll ruler stable when the browser toolbar resizes the visible stage.
@@ -245,16 +237,14 @@ function go(id){
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();let id=a.hash.slice(1);if(location.hash!==a.hash)history.pushState(null,'',a.hash);go(id)});
 addEventListener('popstate',()=>go(location.hash.slice(1)||'home'));
 carousel(0);
-// Sample the actual viewport once per frame. No second inertia after native input.
+// One playhead for the entire pinned sequence. Native scrolling owns the target.
 const timeline=(()=>{
  if(reduced)return;
- const hall=$('.hall'),back=$('.hall-back');
+ const hall=$('.hall'),world=$('#world');
  const reveal=gsap.timeline({paused:true,defaults:{ease:'none'}})
    .fromTo(hall,{autoAlpha:0},{autoAlpha:1,duration:.64},0)
    .fromTo(gallery,{yPercent:16,scale:.92},{yPercent:0,scale:1,duration:1},0)
    .to(slider,{unfold:1,ease:'power2.inOut',duration:.83},.12);
- const zoom=gsap.fromTo(back,{scale:1.29,'--hall-blur':0},
-   {scale:1.51,'--hall-blur':1,paused:true,ease:'none'});
  const sat=n=>Math.min(1,Math.max(0,n));
  let warmed=false;
  let current=0,rendered=0,limit=0;
@@ -274,7 +264,7 @@ const timeline=(()=>{
    }
    if(force||(Math.max(old,y)>=story.finish&&Math.min(old,y)<=story.finish+travel+1.35)){
      reveal.progress(sat(r/.73));
-     zoom.progress(sat(r/(travel+1.35)));
+     world.style.transform=r>0?'scale('+(1+.14*sat(r/(travel+.68)))+')':'none';
      if(force||r<.8||old-story.finish<.8)carousel(position);
      if(r>=.78&&r<=travel+.1)hintSwipe();
      else cancelHint();
@@ -286,13 +276,26 @@ const timeline=(()=>{
  }
  const plain=new URLSearchParams(location.search).get('return')==='plain';
  const rewind=plain?createPageReturn(draw):null;
- function update(){
-   const y=target();
-   if(current===y)return;
+ let frame=0,previous=0;
+ function tick(now){
+   frame=0;
+   const goal=target(),delta=goal-current;
+   if(!delta){previous=0;return}
+   // Like the original 0.36 s scrub, lose half the remaining distance every
+   // 36 ms. Never integrate velocity or queue old wheel/touch destinations.
+   const dt=previous?Math.min(32,now-previous):16.67;
+   const direct=plain||document.body.classList.contains('touring')||Math.abs(delta)*unit<.6;
+   const distance=Math.abs(delta);
+   const stride=Math.min(distance*(1-Math.pow(.5,dt/36)),.09+.09*distance);
+   const y=direct?goal:current+Math.sign(delta)*stride;
    const before=current;current=y;
    if(!rewind?.move(y,before))draw(y);
+   previous=direct?0:now;
+   if(!direct)request();
  }
+ function request(){if(!frame)frame=requestAnimationFrame(tick)}
  function sync(){
+   cancelAnimationFrame(frame);frame=previous=0;
    rewind?.clear();current=target();
    draw(current,true);
  }
@@ -302,7 +305,7 @@ const timeline=(()=>{
    if(rewind?.refresh())return;
    sync();
  }
- addEventListener('scroll',update,{passive:true});
+ addEventListener('scroll',request,{passive:true});
  new ResizeObserver(queueScrollRefresh).observe(journey);
  return {measure,sync,get current(){return current},get rendered(){return rendered}};
 })();

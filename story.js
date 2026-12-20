@@ -6,7 +6,7 @@ const story = (() => {
        reduced=stillMode;
  const c=canvas.getContext('2d');
  let w,h,unit,last=0;
- const hero=document.getElementById('hero'), deck=document.querySelector('.deck'),
+ const hero=document.getElementById('hero'), deck=document.querySelector('.deck'),veil=document.querySelector('.veil'),
        captions=[...document.querySelectorAll('.scene')];
  const clamp=t=>Math.max(0,Math.min(1,t));
  const time=(p,a,b)=>clamp((p-a)/(b-a));
@@ -232,6 +232,9 @@ const story = (() => {
    ctx.fillStyle='rgba(25,21,17,'+(.38+.26*defocus)+')';ctx.fillRect(0,0,w,h);
  }
  // Opening of the inner arch in IMG_5268, measured against an 860 × 574 preview.
+ const opening=new Path2D('M377 512 V380 A48 47 0 0 1 473 380 V512Z');
+ const masonry=new Path2D(opening);
+ masonry.rect(0,0,860,574);
  function archFlight(p){
    const q=mix(p,1.49,2.89), z=1.08*Math.exp(q*2.52);
    const ratio=Math.max(w/860,h/574)*z;
@@ -240,15 +243,16 @@ const story = (() => {
    if(!images.arch.naturalWidth)return;
    rock.save(); rock.translate(x,y); rock.scale(ratio,ratio);
    rock.globalAlpha=1-mix(p,2.44,2.86);
-   const arch=new Path2D('M0 0 H860 V574 H0Z M377 512 V380 A48 47 0 0 1 473 380 V512Z');
    // Keep the doorway and its mask in the original 860-unit coordinate space.
    // The portrait asset contains the middle 1200 of the original 3000 pixels.
    const inset=images.arch.naturalWidth===1200?258:0;
+   // The doorway and stonework are disjoint, with an identical projection.
    if(p<1.78){
-     rock.save();rock.globalAlpha=1-mix(p,1.49,1.78);
+     rock.save();rock.clip(opening);
+     rock.globalAlpha=1-mix(p,1.49,1.78);
      rock.drawImage(images.arch,inset,0,860-2*inset,574);rock.restore();
    }
-   rock.clip(arch,'evenodd');
+   rock.clip(masonry,'evenodd');
    rock.drawImage(images.arch,inset,0,860-2*inset,574);
    rock.fillStyle='rgba(20,20,19,'+(.34*mix(p,1.49,1.83))+')';rock.fillRect(0,0,860,574);
    rock.restore();
@@ -263,7 +267,7 @@ const story = (() => {
  // projected pixels over the heading, so both sides of the edge stay aligned.
  const sofa=new Path2D('M310 574V317L329 315 329 298Q344 296 369 298L377 298 379 295 416 293 424 292 449 293 454 291 463 293 482 289 506 293 528 293 570 297 622 301 672 306 678 301 746 306 744 324 758 326 758 574Z');
  function loungeEntrance(p){
-   const occlude=p>=4.21&&p<4.46;
+   const occlude=p>4.38&&p<4.46;
    if(!occlude)return;
    stone.style.visibility='visible';stone.style.filter=canvas.style.filter;stone.style.zIndex=1;
    rock.clearRect(0,0,w,h);
@@ -331,10 +335,9 @@ const story = (() => {
    last=p;if(!w||reduced)return;lastPaint=performance.now();prepareImages(p);selectClips(p);
    const leave=mix(p,0,.15);
    display(hero,1-leave,-leave*14);
-   hero.style.filter=blurEnabled&&leave>0&&leave<1?'blur('+(leave*14)+'px)':'none';
    display(deck,1-leave,-leave*28);
    video.style.transform='scale('+(1.002+.18*mix(p,0,.85))+')';
-   stage.style.setProperty('--sky',1-mix(p,0,.53));
+   veil.style.setProperty('--sky',1-mix(p,0,.53));
    video.style.visibility=p>=.85?'hidden':'visible';
    const tone=mix(p,1.88,2.1);
    const grade='saturate('+(1+.15*tone)+') contrast('+(1+.045*tone)+')';
@@ -378,7 +381,7 @@ const story = (() => {
    const guide=mix(p,1.24,1.52),gate=mix(p,2,2.27),room=mix(p,4.38,4.85);
    display(captions[0],Math.min(1,guide*6)*(1-mix(p,1.84,2.04)),-50);
    display(captions[1],Math.min(1,gate*6)*(1-mix(p,2.53,2.8)),-50);
-   if(p>=4.21&&p<4.46)loungeEntrance(p);
+   loungeEntrance(p);
    display(captions[2],Math.min(1,room*5)*(1-mix(p,5.05,5.42)),-50);
    if(window.lines){
      lines.show(captions[0],guide,mix(p,1.78,1.98),time(p,1.24,1.98));

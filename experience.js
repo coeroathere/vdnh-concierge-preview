@@ -43,7 +43,6 @@
    copy.style.visibility=emerge?'visible':'hidden';
    lines.show(copy,emerge,0,clamp((t-.6)/.4));
    lines.show(evening,arrival,ramp(t,.01,.25),.65*arrival+.35*clamp(t/.25));
-   dusk.style.setProperty('--dusk-blur',clamp(1-arrival+ramp(t,.08,.51)));
    dusk.style.transform='scale('+(1+.15*(1-arrival)+.22*ramp(t,0,.56))+')';
  }
  if(!reduced){

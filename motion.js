@@ -148,10 +148,11 @@ window.chapters=(()=>{
    const enter=1.35, close=2.2, fall=4.26+extra;
    const swap=t<close?0:t<fall?1:2;
    const u=sat((t-[0,close,fall][swap])/enter);
-   const covering=mix(u,0,.49);
-   const uncovering=mix(u,.53,1);
+   const covering=mix(u,0,.46);
+   const uncovering=mix(u,.56,1);
    const screen=covering*(1-uncovering);
-   const reveal=mix(u,.39,.62);
+   // Swap opaque scenes only while the ornament fully covers the viewport.
+   const reveal=u>=.51?1:0;
    const a=swap===0?reveal:swap===1?1-reveal:0;
    const b=swap===1?reveal:swap===2?1-reveal:0;
    const d=swap===2?reveal:0;
@@ -165,12 +166,11 @@ window.chapters=(()=>{
      print.style.setProperty('--pattern-ink',.27+.23*screen);
      print.style.transform='translate3d('+((u-.5)*(swap===1?-15:15))+'%,'+(4-8*u)+'%,0) scale('+(.86+.38*u)+')';
    }
-   const carouselFade=1-mix(t,.48,.82);
-   routes.style.opacity=carouselFade;
-   if(carouselFade>0)$('#tariffs').style.transform='scale('+(1+.14*mix(t,0,.8))+')';
+   const carousel=t<enter*.51;
+   routes.style.opacity=carousel?1:0;
+   if(carousel)$('#tariffs').style.transform='scale('+(1+.14*mix(t,0,.8))+')';
    if(a>0){
      photo.style.transform='scale('+(1.03+.34*mix(t,.35,3.05))+')';
-     photo.style.setProperty('--gift-blur',screen);
      lines.show(gifts,sat((t-.75)/.69),sat((t-2.1)/.63),sat((t-.75)/1.98));
    }
    if(b>0){

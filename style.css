@@ -94,13 +94,11 @@ h1 em{color:#f6e2c0}
 .offer{position:absolute;top:33%;left:50%;width:var(--card);height:auto;transform-origin:50% 78%;text-align:center;isolation:isolate;will-change:transform,opacity}
 .plinth{position:absolute;width:96%;height:auto;top:92%;left:2%;z-index:-1;filter:grayscale(.85) contrast(.96) brightness(1.16);pointer-events:none}
 .offer button>*{pointer-events:none}
-.offer button{font-size:var(--card);width:100%;aspect-ratio:317 / 438;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.037em;color:#fbf4e3;transition:filter .4s;filter:drop-shadow(0 10px 16px #0e080651)}
-.offer button:hover{filter:drop-shadow(0 0 22px #f4ca7a55) brightness(1.09)}
+.offer button{font-size:var(--card);width:100%;aspect-ratio:317 / 438;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.037em;color:#fbf4e3;isolation:isolate}
+.offer button:hover .detail{color:#f6d595}
 .card-bg{position:absolute;inset:0;z-index:-1;mask:var(--ticket) center/100% 100% no-repeat;background:#231f18}
-.card-bg img{width:100%;height:100%;object-fit:cover;opacity:.72}
-.card-bg:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent,#10141560 22%,#0b1114bd 44%,#101214ef 90%)}
-.offer .rim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.rim path{vector-effect:non-scaling-stroke}
+.card-bg img{width:100%;height:100%;object-fit:cover;opacity:var(--light,.72)}
+.card-bg:after{content:'';position:absolute;inset:0;background:url(assets/rim.webp) center/100% 100% no-repeat,linear-gradient(transparent,#10141560 22%,#0b1114bd 44%,#101214ef 90%)}
 .offer [data-index="4"] .title{font-size:.108em}
 .offer .star{width:.07em;height:.07em;color:#f6d590}
 .offer .title{display:flex;align-items:center;justify-content:center;width:78%;min-height:1.9em;font:500 .126em/.93 Salon,serif;letter-spacing:-.025em;text-wrap:balance}
