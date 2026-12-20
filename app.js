@@ -115,7 +115,7 @@ function carousel(pos){
  });
 }
 function routeTravel(){return 3.3*story.stage.clientHeight}
-function range(el){return el.offsetHeight-el.firstElementChild.offsetHeight}
+function routeStart(){return (reduced?routes:$('#chapters')).offsetTop}
 let scrollRefreshTimer;
 function queueScrollRefresh(){
  if(reduced)return;
@@ -132,7 +132,7 @@ function moveCard(i){
    cards[next].querySelector('button').focus({preventScroll:true});
  }
  if(reduced){carousel(next);return}
- const target=routes.offsetTop+routeTravel()*(.24+.69*next/(count-1));
+ const target=routeStart()+routeTravel()*(.24+.69*next/(count-1));
  if(wrapping){wrapping.kill();wrapping=null}
  if(Math.abs(next-active)>1){
    const t={pos:position}, to=active+gsap.utils.wrap(-count/2,count/2,next-active);
@@ -168,7 +168,7 @@ function go(id){
    const t=id==='service'?1.62:4.89;
    y=reduced?$(id==='service'?'.guide-copy':'.room-copy').offsetTop:story.stage.clientHeight*story.distance(t);
  }else if(!reduced&&['gift','questions','winter'].includes(id))y=chapters.target(id);
- else if(id==='routes')y=routes.offsetTop+routeTravel()*.235;
+ else if(id==='routes')y=routeStart()+(reduced?0:routeTravel()*.235);
  else y=document.getElementById(id)?.offsetTop;
  if(y!==undefined)jump(y,Math.abs(y-scrollY)>innerHeight*3);
  });
@@ -189,15 +189,15 @@ if(!reduced){
  // Mobile toolbars can resize the stage while the page is in motion.
  new ResizeObserver(queueScrollRefresh).observe(story.stage);
  wheelTween=gsap.to(slider,{value:count-1,ease:'none',onUpdate:()=>{if(!wrapping)carousel(easeSlot(slider.value))},
- scrollTrigger:{trigger:routes,start:()=>routes.offsetTop+.24*routeTravel(),end:()=>routes.offsetTop+.93*routeTravel(),scrub:.14}});
+ scrollTrigger:{trigger:routes,start:()=>routeStart()+.24*routeTravel(),end:()=>routeStart()+.93*routeTravel(),scrub:.14}});
  // The lounge stays pinned under the gallery for one extra viewport.
  const reveal=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{
-   trigger:routes,start:'top top',end:()=>'+='+story.stage.clientHeight*.73,scrub:true
+   start:routeStart,end:()=>routeStart()+story.stage.clientHeight*.73,scrub:true
  }});
  reveal.fromTo('.hall',{autoAlpha:0},{autoAlpha:1,duration:.64},0)
        .fromTo('.gallery',{yPercent:16,scale:.92},{yPercent:0,scale:1,duration:1},0)
        .to(slider,{unfold:1,ease:'power2.inOut',duration:.83,onUpdate:()=>carousel(position)},.12);
- gsap.fromTo($('.hall-back'),{scale:1.29,filter:'saturate(1.16) contrast(1.04) blur(1px)'},{scale:1.51,filter:'saturate(1.03) contrast(1.04) blur(12px)',ease:'none',scrollTrigger:{trigger:routes,start:'top top',end:'bottom bottom',scrub:true}});
+ gsap.fromTo($('.hall-back'),{scale:1.29,filter:'saturate(1.16) contrast(1.04) blur(1px)'},{scale:1.51,filter:'saturate(1.03) contrast(1.04) blur(12px)',ease:'none',scrollTrigger:{start:routeStart,end:()=>routeStart()+routeTravel()+story.stage.clientHeight*1.35,scrub:true}});
 }
 function setFilmOffscreen(hide){
  if(offscreen===hide)return;
@@ -206,7 +206,7 @@ function setFilmOffscreen(hide){
 }
 function track(){
  if(reduced)setFilmOffscreen(scrollY>innerHeight);
- routes.inert=!reduced&&(scrollY<routes.offsetTop+story.stage.clientHeight*.32||scrollY>routes.offsetTop+routeTravel()+story.stage.clientHeight*.24);
+ routes.inert=!reduced&&(scrollY<routeStart()+story.stage.clientHeight*.32||scrollY>routeStart()+routeTravel()+story.stage.clientHeight*.24);
  header.classList.toggle('scrolled',scrollY>45);
  if(reduced)header.classList.toggle('solid',scrollY+88>$('#questions').offsetTop&&scrollY<$('#winter').offsetTop);
 }

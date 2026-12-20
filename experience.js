@@ -120,8 +120,8 @@
    slide(story.distance(3.12)*vh,3.8,'power1.inOut');
    slide(story.distance(3.75)*vh,1.9);
    slide(story.distance(4.9)*vh,3.4,'power1.out');
-   slide(routes.offsetTop+.235*routeTravel(),3,'power1.inOut');
-   slide(routes.offsetTop+.94*routeTravel(),6.6);
+   slide(routeStart()+.235*routeTravel(),3,'power1.inOut');
+   slide(routeStart()+.94*routeTravel(),6.6);
    slide(chapters.target('gift'),4.6,'sine.inOut');
    slide(chapters.target('questions'),4.6,'sine.inOut');
    slide(chapters.target('faqEnd'),2.1,'power1.inOut');
