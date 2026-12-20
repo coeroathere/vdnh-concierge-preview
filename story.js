@@ -1,0 +1,344 @@
+// The same frame coordinates drive the aperture, the pen and the light trails.
+const story = (() => {
+ const stone=document.querySelector('#stone'), rock=stone.getContext('2d');
+ const M=window.portalMath, canvas=document.getElementById('world'),
+       stage=document.querySelector('.stage'), video=document.getElementById('film'),
+       reduced=stillMode;
+ const c=canvas.getContext('2d');
+ let w,h,unit,last=0;
+ const hero=document.getElementById('hero'), deck=document.querySelector('.deck'),
+       captions=[...document.querySelectorAll('.scene')];
+ const clamp=t=>Math.max(0,Math.min(1,t));
+ const time=(p,a,b)=>clamp((p-a)/(b-a));
+ const smooth=t=>t*t*(3-2*t);
+ const mix=(p,a,b)=>smooth(time(p,a,b));
+ const shape=new Path2D(M.KEYHOLE_PATH);
+ const lengthPath=document.createElementNS('http://www.w3.org/2000/svg','path');
+ lengthPath.setAttribute('d',M.KEYHOLE_PATH);
+ const perimeter=lengthPath.getTotalLength();
+ const images={};
+ for(const k of ['arch','guide','room','map','arrival','winter-2027']) {
+   const img=images[k]=new Image();
+   img.onload=()=>paint(last);img.src='assets/'+k+'.webp';
+ }
+ const sparks=[];
+ for (const [light,rim] of [['#fff5cd','#ffca62'],['#fff2e3','#e6ab5e']]){
+   const node=document.createElement('canvas');node.width=node.height=48;
+   const a=node.getContext('2d'),g=a.createRadialGradient(24,24,0,24,24,24);
+   for(const [t,col] of [[0,light],[.22,light],[.32,rim+'ac'],[.56,rim+'35'],[1,rim+'00']]) g.addColorStop(t,col);
+   a.fillStyle=g;a.fillRect(0,0,48,48);sparks.push(node);
+ }
+ // The footage advances in real time. Scroll controls the lens and the cut,
+ // so slowing down never causes a decoder seek on every wheel tick.
+ const clips={};
+ let allowed=false,lastPaint=0;
+ function present(shot){
+   if(!shot.active||!allowed||shot.el.paused)return;
+   if(performance.now()-lastPaint>12)paint(last);
+   schedule(shot);
+ }
+ function schedule(shot){
+   const el=shot.el;
+   if(shot.frame!=null||el.paused)return;
+   const update=()=>{shot.frame=null;present(shot)};
+   shot.frame=el.requestVideoFrameCallback?el.requestVideoFrameCallback(update):requestAnimationFrame(update);
+ }
+ function playClip(shot){
+   const el=shot.el;
+   if(!shot.active||!allowed){
+     el.pause();
+     if(shot.frame!=null){
+       if(el.cancelVideoFrameCallback)el.cancelVideoFrameCallback(shot.frame);
+       else cancelAnimationFrame(shot.frame);
+       shot.frame=null;
+     }
+     if(!shot.active&&el.currentTime>0)el.currentTime=0;
+     return;
+   }
+   if(!el.ended)el.play().then(()=>schedule(shot)).catch(()=>{});
+ }
+ function enableClips(on){
+   if(allowed===on)return;
+   allowed=on;
+   Object.values(clips).forEach(playClip);
+ }
+ if(!reduced)for(const [id,from,to] of [['arrival',.595,1.34],['guide',1.12,2.1]]){
+   const el=document.createElement('video');
+   el.muted=true;el.playsInline=true;el.preload='auto';
+   clips[id]={el,from,to,active:false};
+   el.addEventListener('loadeddata',()=>{if(clips[id].active)paint(last)});
+   el.addEventListener('ended',()=>{if(clips[id].active)paint(last)});
+   el.src='assets/'+id+'.mp4';
+ }
+ function selectClips(p){
+   for(const shot of Object.values(clips)){
+     const active=p>=shot.from&&p<shot.to;
+     if(shot.active!==active){shot.active=active;playClip(shot)}
+   }
+ }
+ function picture(key,z=1,x=.5,y=.5,ctx=c) {
+    const clip=clips[key]?.el;
+    const im=clip?.readyState>=2&&clip.videoWidth?clip:images[key];
+    const iw=im.videoWidth||im.naturalWidth,ih=im.videoHeight||im.naturalHeight;
+    if(!iw||!ih)return;
+    const k=Math.max(w/iw,h/ih)*z;
+    const a=iw*k,b=ih*k;
+    ctx.drawImage(im,(w-a)*x,(h-b)*y,a,b);
+ }
+ function shade(dark,light,full=false,c=canvas.getContext('2d')) {
+   const mobile=w/h<.94;
+   const g=c.createLinearGradient(0,0,mobile?0:w,mobile?h:0);
+   g.addColorStop(0,mobile?light:dark);g.addColorStop(mobile?.86:.8,mobile?dark:light);
+   c.fillStyle=g;c.fillRect(0,0,w,h);
+   const v=c.createLinearGradient(0,0,0,h);
+   v.addColorStop(0,'#050d1585');v.addColorStop(.28,'#1716130d');v.addColorStop(1,full?'#1318199c':'#11141742');
+   c.fillStyle=v;c.fillRect(0,0,w,h);
+ }
+ function view(key,p,c=canvas.getContext('2d')) {
+    if(key==='winter'){
+      picture('winter-2027',1.09-.09*mix(p,.16,1),w/h<1?.665:.60,.34,c);
+    }else if(key==='arrival'){
+      picture(key,1.015+.17*mix(p,.59,1.34),.5,.52,c);
+      shade('#1119213a','#18171508',false,c);
+    }else if(key==='arch'){
+      picture(key,1.005+mix(p,1.88,2.48)*.075,.5,.5,c);
+      shade('#161611bc','#2718060d',false,c);
+    }else if(key==='guide'){
+      const drift=mix(clips.guide?.el.currentTime||0,.25,3.2);
+      picture(key,1.015+.20*mix(p,1.12,2.1),w/h<1?.5+.103*drift:.52,.39,c);
+      shade('#0c171bd1','#2217090a',false,c);
+    }else{
+      picture('room',1+.37*mix(p,3.5,5.5),.57,.63);
+      shade('#13171998','#161a1c50',true);
+    }
+ }
+ // Mask is rendered below the outlines. Feathering only touches a quarter-size alpha buffer.
+ const matte=document.createElement('canvas'), a=matte.getContext('2d');
+ function portal(progress,key,p,c=canvas.getContext('2d')){
+   if(progress<=0)return;
+   if(progress>=1){view(key,p,c);return}
+   const f=84+91*progress, fit=M.openingKeyholeFit(f), k=M.kFront(f),
+         scale=(key==='arrival'?unit:Math.hypot(w,h)/4200)*fit, radius=scale*M.K*k*Math.max(.02,M.maskGrow(f));
+   const alpha=Math.max(M.openingMaskOpacity(f),.72*smooth(time(f,84,100)));
+   if(f>=137)view(key,p,c);
+   else if(f>92){
+     // Destination is initially transparent. For a second reveal keep the outgoing plate under it.
+     const aa=matte.width/w,bb=matte.height/h;
+     a.clearRect(0,0,matte.width,matte.height);
+     a.save();a.translate(matte.width/2,matte.height/2);
+     a.filter='blur('+Math.min(16,M.featherPx(f)*M.openingMaskFeather(f)*scale*aa)+'px)';
+     a.scale(aa*radius,bb*radius);a.translate(-M.CXB,-M.CYB);a.fillStyle='white';a.fill(shape);a.restore();
+     view(key,p,c);
+     c.save();c.globalAlpha=alpha;c.globalCompositeOperation='destination-in';c.drawImage(matte,0,0,w,h);c.restore();
+     // Cut the alpha layer itself. The leading edge follows the iris, even on reverse scroll.
+     if(key==='arrival'){
+       logo.save();logo.globalCompositeOperation='destination-out';
+       logo.drawImage(matte,0,0,w,h);logo.restore();
+     }
+   }
+   c.save();c.translate(w/2,h/2);c.globalCompositeOperation='screen';
+   for(const line of M.lineScalesAt(f)){
+     const k=scale*M.K*line.k;
+     if(42.57*k>Math.hypot(w,h)*.53) continue;
+     c.save();c.scale(k,k);c.translate(-M.CXB,-M.CYB);
+     if(f<92){
+       // Start at the original three o'clock point. Expose the end of the same path first.
+       const length=perimeter*M.drawP(f);
+       c.setLineDash([perimeter,perimeter]);
+       c.lineDashOffset=length-perimeter;
+     }
+     c.lineCap='round';
+     const base=Math.max(1.05,1.7*scale+Math.min(3,k*.15));
+     for(const [weight,op] of [[7,.09],[2.5,.23],[1,.84]]){
+       c.strokeStyle=weight>1?'#fbd699':'#f8efdc';c.lineWidth=weight*base/k;
+       c.globalAlpha=op*line.op;c.stroke(shape);
+     }
+     c.restore();
+   }
+   const fade=M.stackFade(f);
+   for (const m of M.SPECKS){
+     if(f<m.birth||f>m.birth+m.life)continue;
+     const pt=M.dustAt(m,f);
+     if(pt.a<.01||pt.reach>2600)continue;
+     const x=(pt.x-M.CX)*scale,y=(pt.y-M.CY)*scale;
+     if(Math.abs(x)>w/2+40||Math.abs(y)>h/2+40)continue;
+     const r=Math.max(1.1,pt.rad*scale*3);
+     c.globalAlpha=Math.min(1,pt.a*fade);
+     c.drawImage(sparks[m.id%2],x-r,y-r,2*r,2*r);
+   }
+   c.restore();
+ }
+ // Incoming footage and its shading dissolve as a single layer.
+ const plate=document.createElement('canvas'),layer=plate.getContext('2d');
+ function cut(key,p,start,end){
+   if(p<=start)return;
+   if(p>=end){view(key,p);return}
+   layer.clearRect(0,0,w,h);
+   view(key,p,layer);
+   c.save();c.globalAlpha=mix(p,start,end);c.drawImage(plate,0,0);c.restore();
+ }
+ // The map stays behind the stonework until the next keyhole opens on the lounge.
+ function mapView(p,ctx){
+   const move=mix(p,2.48,4.27),defocus=mix(p,3.32,4.12);
+   ctx.save();
+   if(defocus>0)ctx.filter='blur('+(defocus*11)+'px)';
+   picture('map',1.04+move*.57,.17+move*.61,.5,ctx);
+   ctx.restore();
+   ctx.fillStyle='rgba(25,21,17,'+(.38+.26*defocus)+')';ctx.fillRect(0,0,w,h);
+ }
+ // Opening of the inner arch in IMG_5268, measured against an 860 × 574 preview.
+ function archFlight(p){
+   const q=mix(p,1.49,2.89), z=1.08*Math.exp(q*2.52);
+   const ratio=Math.max(w/860,h/574)*z;
+   const x=(w-860*ratio)/2+q*5*ratio;
+   const y=(h-574*ratio)/2-q*130*ratio;
+   if(!images.arch.naturalWidth)return;
+   rock.save(); rock.translate(x,y); rock.scale(ratio,ratio);
+   rock.globalAlpha=1-mix(p,2.44,2.86);
+   const arch=new Path2D('M0 0 H860 V574 H0Z M377 512 V380 A48 47 0 0 1 473 380 V512Z');
+   if(p<1.78){
+     rock.save();rock.globalAlpha=1-mix(p,1.49,1.78);
+     rock.drawImage(images.arch,0,0,860,574);rock.restore();
+   }
+   rock.clip(arch,'evenodd');
+   rock.drawImage(images.arch,0,0,860,574);
+   rock.fillStyle='rgba(20,20,19,'+(.34*mix(p,1.49,1.83))+')';rock.fillRect(0,0,860,574);
+   rock.restore();
+   if(p<1.88){
+     rock.save();rock.globalAlpha=1-mix(p,1.49,1.88);
+     shade('#161611bc','#2718060d',false,rock);rock.restore();
+   }
+   const depth=mix(p,2.06,2.76);
+   stone.style.filter='saturate(1.15) contrast(1.045)'+(depth>.001?' blur('+(depth*19)+'px)':'');
+ }
+ // Silhouette measured in the 860 × 573 preview of 05 2.jpg. Reuse the
+ // projected pixels over the heading, so both sides of the edge stay aligned.
+ const sofa=new Path2D('M310 574V317L329 315 329 298Q344 296 369 298L377 298 379 295 416 293 424 292 449 293 454 291 463 293 482 289 506 293 528 293 570 297 622 301 672 306 678 301 746 306 744 324 758 326 758 574Z');
+ function loungeEntrance(p){
+   const occlude=p>=4.21&&p<4.46;
+   if(!occlude)return;
+   stone.style.visibility='visible';stone.style.filter=canvas.style.filter;stone.style.zIndex=1;
+   rock.clearRect(0,0,w,h);
+   const k=Math.max(w/860,h/573)*(1+.37*mix(p,3.5,5.5));
+   const transform=new DOMMatrix([k,0,0,k,(w-860*k)*.57,(h-573*k)*.63]);
+   const cut=new Path2D();cut.addPath(sofa,transform);
+   rock.save();
+   rock.globalAlpha=1-mix(p,4.22,4.46);
+   rock.clip(cut);rock.drawImage(canvas,0,0);rock.restore();
+ }
+ function display(el,opacity,y=0,x=0,size=1) {
+   el.style.visibility=opacity>.01?'visible':'hidden';
+   el.inert=opacity<.6;
+   el.style.opacity=opacity;
+   el.style.transform='translate3d('+x+'%, '+y+'%, 0) scale('+size+')';
+ }
+ // The chapter order and scroll distance share one timeline on all viewports.
+ const keys=[[0,0],[.12,.28],[.54,1.52],[.79,2.14],[1.04,2.48],[1.18,2.81],[1.62,3.52],[1.88,3.93],[2.12,4.27],[2.48,4.78],[3.04,5.64],[3.36,6.21],[3.84,6.97],[4.4,7.58],[4.95,8.35],[5.5,9]];
+ function interpolate(value,i){
+   let j=1;while(j<keys.length-1&&value>keys[j][i])j++;
+   const a=keys[j-1],b=keys[j],q=time(value,a[i],b[i]);
+   return a[1-i]+q*(b[1-i]-a[1-i]);
+ }
+ const distance=p=>interpolate(p,0), frameAt=y=>interpolate(y,1);
+ const finish=distance(5.5);
+ const lockup=document.querySelector('#lockup'), logo=lockup.getContext('2d');
+
+ // Original 3840 × 2160 alpha master at 25 fps. Each plate contains 16 adjacent frames.
+ const panels=reduced?[]:Array.from({length:9},(_,i)=>{
+   const img=new Image();
+   img.onload=()=>{if(last>0&&last<1.1)paint(last)};
+   img.src='assets/intro/plate-'+i+'.webp';return img;
+ });
+ function firstReveal(p){
+   // The first frames develop while the title is receding. Keep the original clock from frame 84.
+   const f=Math.min(175,Math.max(84*p/.5508,(p-.09)*175/.96));
+   const cell=Math.floor(f), grid=panels[cell>>4];
+   lockup.style.visibility=f>0&&f<137?'visible':'hidden';
+   if(f>0&&f<137){
+     logo.clearRect(0,0,w,h);
+     if(grid?.naturalWidth){
+       const sw=grid.naturalWidth/4,sh=grid.naturalHeight/4;
+       logo.drawImage(grid,(cell%4)*sw,((cell%16)>>2)*sh,sw,sh,
+         w/2-639.5*unit,h/2-199.5*unit,1280*unit,400*unit);
+     }
+   }
+   if(f>84)portal(time(f,84,175),'arrival',p);
+ }
+ function paint(p){
+   last=p;if(!w||reduced)return;lastPaint=performance.now();selectClips(p);
+   const leave=mix(p,0,.15);
+   display(hero,1-leave,-leave*14);
+   hero.style.filter=leave>0&&leave<1?'blur('+(leave*14)+'px)':'none';
+   display(deck,1-leave,-leave*28);
+   video.style.transform='scale('+(1.002+.18*mix(p,0,.85))+')';
+   stage.style.setProperty('--sky',1-mix(p,0,.53));
+   video.style.visibility=p>=.85?'hidden':'visible';
+   const tone=mix(p,1.88,2.1);
+   const grade='saturate('+(1+.15*tone)+') contrast('+(1+.045*tone)+')';
+   canvas.style.filter=grade+(p>5.04?' blur('+(mix(p,5.04,5.5)*5)+'px)':'');
+   stone.style.zIndex='auto';
+   const flight=p>=2.48&&p<3.36;
+   stone.style.visibility=flight?'visible':'hidden';
+   if(flight)rock.clearRect(0,0,w,h);
+   c.clearRect(0,0,w,h);
+   if(p>=1.05)lockup.style.visibility='hidden';
+   if(p<1.05)firstReveal(p);
+   else if(p<2.48){
+     if(p<1.34)view('arrival',p);
+     if(p<2.10)cut('guide',p,1.12,1.34);
+     cut('arch',p,1.88,2.10);
+   }else if(flight){
+     const u=1.49+(p-2.48)*1.4/.88;
+     mapView(p,c);
+     // Keep the title in the opening, behind the masonry.
+     c.save();
+     const size=Math.min(w*.16,h*.172), center=w/2;
+     const out=mix(u,2.57,2.87),start=mix(u,1.7,2.14);
+     const dx=w*(.25*(1-start)-.27*out+.035*(.5-time(u,1.7,2.87)));
+     c.shadowColor='#22160896';c.shadowBlur=15;
+     c.font='400 '+size+'px Salon';const prefix=c.measureText('В ').width;
+     c.font='italic 400 '+size+'px Salon';
+     const x=center-(prefix+c.measureText('Вашем').width)/2+dx;
+     c.globalAlpha=start*(1-out);c.fillStyle='#ffda9d';
+     c.fillText('Вашем',x+prefix,h*.51);
+     c.font='400 '+size+'px Salon';c.fillStyle='#fff9eb';c.fillText('В ',x,h*.51);
+     c.textAlign='center';
+     c.fillText('ритме',center-dx,h*.51+size*.87);c.restore();
+     archFlight(u);
+   }else{
+     portal(time(p,3.42,4.90),'room',p);
+     if(p<4.4){
+       rock.clearRect(0,0,w,h);mapView(p,rock);
+       c.save();c.globalCompositeOperation='destination-over';c.drawImage(stone,0,0,w,h);c.restore();
+     }
+   }
+   const guide=mix(p,1.24,1.52),gate=mix(p,2,2.27),room=mix(p,4.38,4.85);
+   display(captions[0],Math.min(1,guide*6)*(1-mix(p,1.84,2.04)),-50);
+   display(captions[1],Math.min(1,gate*6)*(1-mix(p,2.53,2.8)),-50);
+   if(p>=4.21&&p<5.55)loungeEntrance(p);
+   display(captions[2],Math.min(1,room*5)*(1-mix(p,5.05,5.42)),-50);
+   if(window.lines){
+     lines.show(captions[0],guide,mix(p,1.78,1.98),time(p,1.24,1.98));
+     lines.show(captions[1],gate,mix(p,2.49,2.75),time(p,2,2.75));
+     lines.show(captions[2],room,mix(p,5.03,5.43),time(p,4.38,5.43));
+   }
+   document.querySelector('.progress').style.opacity=1-mix(p,5,5.4);
+   document.querySelector('.progress div').style.transform='scaleX('+p/5.5+')';
+ }
+ function resize(){
+   const dpi=Math.min(devicePixelRatio,1.6,2000/Math.max(stage.clientWidth,stage.clientHeight));
+   w=canvas.width=Math.round(stage.clientWidth*dpi);h=canvas.height=Math.round(stage.clientHeight*dpi);
+   stone.width=w;stone.height=h;matte.width=Math.ceil(w/4);matte.height=Math.ceil(h/4);
+   unit=Math.min(w*.74/1106,Math.max(h*.58/1106,w*.356/1106));
+   lockup.width=w;lockup.height=h;
+   plate.width=w;plate.height=h;paint(last);
+ }
+ if(!reduced){resize();new ResizeObserver(resize).observe(stage)}
+ function winterScene(node,p){
+   if(node.width!==w||node.height!==h){node.width=w;node.height=h}
+   const ctx=node.getContext('2d');
+   ctx.clearRect(0,0,w,h);
+   portal(time(p,.10,.9),'winter',p,ctx);
+ }
+ return {paint,enableClips,reduced,stage,frameAt,distance,finish,winterScene};
+})();
