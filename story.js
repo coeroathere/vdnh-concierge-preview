@@ -279,12 +279,15 @@ const story = (() => {
  const finish=distance(5.5);
  const lockup=document.querySelector('#lockup'), logo=lockup.getContext('2d');
 
- // Original 3840 × 2160 alpha master at 25 fps. Each plate contains 16 adjacent frames.
- const panels=reduced?[]:Array.from({length:9},(_,i)=>{
+ // Registered, tightly packed 480 x 150 frames derived from the approved web cut.
+ // The animation clock stays unchanged. Each sheet holds up to 16 frames.
+ const plateURL=i=>'assets/intro/plate-'+i+'.webp?v=9';
+ const logoScale=1280/480;
+ const panels=reduced?[]:Array.from({length:Math.ceil(introFrames.length/16)},(_,i)=>{
    const img=new Image();
    img.decoding='async';
    img.onload=()=>{if(last>0&&last<1.1)invalidate()};
-   if(i===0){img.src='assets/intro/plate-0.webp';img.decode().catch(()=>{})}
+   if(i===0){img.src=plateURL(0);img.decode().catch(()=>{})}
    return img;
  });
  function firstReveal(p){
@@ -294,18 +297,19 @@ const story = (() => {
    if(p>0){
      for(let i=panel;i<Math.min(panel+4,panels.length);i++){
        if(!panels[i].hasAttribute('src')){
-         panels[i].src='assets/intro/plate-'+i+'.webp';
+         panels[i].src=plateURL(i);
          panels[i].decode().catch(()=>{});
        }
      }
    }
-   lockup.style.visibility=f>0&&f<137?'visible':'hidden';
-   if(f>0&&f<137){
+   lockup.style.visibility=f>0&&f<introFrames.length?'visible':'hidden';
+   if(f>0&&f<introFrames.length){
      logo.clearRect(0,0,w,h);
      if(grid?.naturalWidth){
-       const sw=grid.naturalWidth/4,sh=grid.naturalHeight/4;
-       logo.drawImage(grid,(cell%4)*sw,((cell%16)>>2)*sh,sw,sh,
-         w/2-639.5*unit,h/2-199.5*unit,1280*unit,400*unit);
+       const [sx,sy,sw,sh,x,y]=introFrames[cell];
+       const k=logoScale*unit;
+       logo.drawImage(grid,sx,sy,sw,sh,
+         w/2-639.5*unit+x*k,h/2-199.5*unit+y*k,sw*k,sh*k);
      }
    }
    if(f>84)portal(time(f,84,175),'arrival',p);
@@ -379,7 +383,16 @@ const story = (() => {
    w=canvas.width=width;h=canvas.height=height;
    stone.width=w;stone.height=h;matte.width=Math.ceil(w/4);matte.height=Math.ceil(h/4);
    unit=Math.min(w*.74/1106,Math.max(h*.58/1106,w*.356/1106));
-   lockup.width=w;lockup.height=h;
+   // Bound the logo backing store by the union of visible frames. Use the
+   // original canvas coordinates for both the logo and the keyhole eraser.
+   const k=logoScale*unit,ox=w/2-639.5*unit,oy=h/2-199.5*unit;
+   const left=Math.floor(ox+k*Math.min(...introFrames.map(f=>f[4])))-1;
+   const top=Math.floor(oy+k*Math.min(...introFrames.map(f=>f[5])))-1;
+   lockup.width=Math.ceil(ox+k*Math.max(...introFrames.map(f=>f[4]+f[2])))+1-left;
+   lockup.height=Math.ceil(oy+k*Math.max(...introFrames.map(f=>f[5]+f[3])))+1-top;
+   Object.assign(lockup.style,{left:left/w*100+'%',top:top/h*100+'%',
+     width:lockup.width/w*100+'%',height:lockup.height/h*100+'%'});
+   logo.setTransform(1,0,0,1,-left,-top);
    plate.width=w;plate.height=h;paint(last);
    window.chapters?.redraw?.();
  }
