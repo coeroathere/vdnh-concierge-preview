@@ -15,7 +15,7 @@
    g.addColorStop(0,'#fffcf8');g.addColorStop([.64,.41,.19][i],'#eff7ffce');
    g.addColorStop(1,'#e3efff00');dc.fillStyle=g;dc.fillRect(0,0,48,48);return disk;
  });
- let snowing=false,lastTime=0,raf=0,time=0,width,height,progress=0;
+ let snowing=false,lastTime=0,raf=0,time=0,width,height,progress=-1;
  function fall(now){
    raf=0;if(!snowing||document.hidden||reduced)return;
    time+=Math.min(.045,(now-lastTime)/1000);lastTime=now;
@@ -32,8 +32,9 @@
  }
  function resume(){if(!raf&&snowing&&!document.hidden)raf=requestAnimationFrame(fall)}
  function season(t,arrival){
-   progress=t;
-   story.winterScene(layer,t);
+   if(t>0||progress!==t||layer.width!==$('#world').width||layer.height!==$('#world').height){
+     story.winterScene(layer,t);progress=t;
+   }
    const emerge=ramp(t,.60,.88);
    // Snow starts once and keeps its own forward-running clock for this page visit.
    if(!snowing&&t>=.64){snowing=true;snow.classList.add('falling');resume()}
@@ -42,7 +43,7 @@
    copy.style.visibility=emerge?'visible':'hidden';
    lines.show(copy,emerge,0,clamp((t-.6)/.4));
    lines.show(evening,arrival,ramp(t,.01,.25),.65*arrival+.35*clamp(t/.25));
-   dusk.style.filter='saturate(1.08) contrast(1.035) blur('+(17*(1-arrival+ramp(t,.08,.51)))+'px)';
+   dusk.style.setProperty('--dusk-blur',clamp(1-arrival+ramp(t,.08,.51)));
    dusk.style.transform='scale('+(1+.15*(1-arrival)+.22*ramp(t,0,.56))+')';
  }
  if(!reduced){
@@ -51,8 +52,9 @@
      const scale=Math.min(1.6,devicePixelRatio);
      snow.width=width*scale;snow.height=height*scale;ctx.setTransform(scale,0,0,scale,0,0);
    }
+   let timer;
    sizeSnow();
-   addEventListener('resize',sizeSnow);
+   addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(sizeSnow,110)});
    document.addEventListener('visibilitychange',resume);
    chapters.init(season);
    addEventListener('load',()=>chapters.redraw());
@@ -86,7 +88,6 @@
    document.body.classList.toggle('at-start',scrollY<30);
    if(!showSettings)notice.hidden=!!consent||scrollY>70;
    story.stage.classList.toggle('leaving',!reduced&&scrollY>3);
-   header.classList.toggle('through',!reduced&&scrollY>innerHeight*.14&&scrollY<innerHeight*2.35);
  }
  locationState();
  addEventListener('scroll',locationState,{passive:true});
@@ -100,7 +101,7 @@
  function tour(){
    if(reduced){location.assign('?motion=on#tour');return}
    cancel();
-   const pos={y:0},vh=story.stage.clientHeight;
+   const pos={y:0},vh=scrollUnit();
    document.body.classList.add('touring');
    const slide=(top,duration,ease='none')=>trip.to(pos,{y:top,duration,ease});
    trip=gsap.timeline({onUpdate:()=>scrollTo(0,pos.y),onComplete:cancel});

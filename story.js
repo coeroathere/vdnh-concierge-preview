@@ -20,12 +20,19 @@ const story = (() => {
  const imageThresholds=[['arrival',.08],['guide',.52],['arch',.93],['map',1.72],['room',2.45],['winter-2027',4.72]];
  for(const [key] of imageThresholds){
    const image=images[key]=new Image();
-   image.onload=()=>paint(last);
+   image.decoding='async';
+   image.onload=()=>{
+     if(key==='winter-2027')window.chapters?.redraw?.();
+     else invalidate();
+   };
  }
  function prepareImages(p){
    for(const [key,threshold] of imageThresholds){
      const image=images[key];
-     if(p>=threshold&&!image.hasAttribute('src'))image.src='assets/'+key+'.webp';
+     if(p>=threshold&&!image.hasAttribute('src')){
+       image.src='assets/'+key+'.webp';
+       image.decode().catch(()=>{});
+     }
    }
  }
  const sparks=[];
@@ -38,10 +45,17 @@ const story = (() => {
  // The footage advances in real time. Scroll controls the lens and the cut,
  // so slowing down never causes a decoder seek on every wheel tick.
  const clips={};
- let allowed=false,lastPaint=0;
+ let allowed=false,lastPaint=0,pending=0;
+ // Several assets may finish decoding together. The scroll frame has priority.
+ function invalidate(){
+   if(pending)return;
+   pending=requestAnimationFrame(()=>{
+     pending=0;paint(last);
+   });
+ }
  function present(shot){
    if(!shot.active||!allowed||shot.el.paused)return;
-   if(performance.now()-lastPaint>12)paint(last);
+   if(performance.now()-lastPaint>12)invalidate();
    schedule(shot);
  }
  function schedule(shot){
@@ -72,8 +86,8 @@ const story = (() => {
    const el=document.createElement('video');
    el.muted=true;el.playsInline=true;el.preload='auto';
    clips[id]={el,id,from,to,prefetch,active:false,rewindWhenDistant:false};
-   el.addEventListener('loadeddata',()=>{if(clips[id].active)paint(last)});
-   el.addEventListener('ended',()=>{if(clips[id].active)paint(last)});
+   el.addEventListener('loadeddata',()=>{if(clips[id].active)invalidate()});
+   el.addEventListener('ended',()=>{if(clips[id].active)invalidate()});
  }
  function selectClips(p){
    for(const shot of Object.values(clips)){
@@ -268,8 +282,9 @@ const story = (() => {
  // Original 3840 × 2160 alpha master at 25 fps. Each plate contains 16 adjacent frames.
  const panels=reduced?[]:Array.from({length:9},(_,i)=>{
    const img=new Image();
-   img.onload=()=>{if(last>0&&last<1.1)paint(last)};
-   if(i===0)img.src='assets/intro/plate-0.webp';
+   img.decoding='async';
+   img.onload=()=>{if(last>0&&last<1.1)invalidate()};
+   if(i===0){img.src='assets/intro/plate-0.webp';img.decode().catch(()=>{})}
    return img;
  });
  function firstReveal(p){
@@ -278,7 +293,10 @@ const story = (() => {
    const cell=Math.floor(f), panel=cell>>4, grid=panels[panel];
    if(p>0){
      for(let i=panel;i<Math.min(panel+4,panels.length);i++){
-       if(!panels[i].hasAttribute('src'))panels[i].src='assets/intro/plate-'+i+'.webp';
+       if(!panels[i].hasAttribute('src')){
+         panels[i].src='assets/intro/plate-'+i+'.webp';
+         panels[i].decode().catch(()=>{});
+       }
      }
    }
    lockup.style.visibility=f>0&&f<137?'visible':'hidden';
@@ -293,6 +311,7 @@ const story = (() => {
    if(f>84)portal(time(f,84,175),'arrival',p);
  }
  function paint(p){
+   if(pending){cancelAnimationFrame(pending);pending=0}
    last=p;if(!w||reduced)return;lastPaint=performance.now();prepareImages(p);selectClips(p);
    const leave=mix(p,0,.15);
    display(hero,1-leave,-leave*14);
@@ -343,7 +362,7 @@ const story = (() => {
    const guide=mix(p,1.24,1.52),gate=mix(p,2,2.27),room=mix(p,4.38,4.85);
    display(captions[0],Math.min(1,guide*6)*(1-mix(p,1.84,2.04)),-50);
    display(captions[1],Math.min(1,gate*6)*(1-mix(p,2.53,2.8)),-50);
-   if(p>=4.21&&p<5.55)loungeEntrance(p);
+   if(p>=4.21&&p<4.46)loungeEntrance(p);
    display(captions[2],Math.min(1,room*5)*(1-mix(p,5.05,5.42)),-50);
    if(window.lines){
      lines.show(captions[0],guide,mix(p,1.78,1.98),time(p,1.24,1.98));
@@ -355,13 +374,25 @@ const story = (() => {
  }
  function resize(){
    const dpi=Math.min(devicePixelRatio,1.6,2000/Math.max(stage.clientWidth,stage.clientHeight));
-   w=canvas.width=Math.round(stage.clientWidth*dpi);h=canvas.height=Math.round(stage.clientHeight*dpi);
+   const width=Math.round(stage.clientWidth*dpi),height=Math.round(stage.clientHeight*dpi);
+   if(width===w&&height===h)return;
+   w=canvas.width=width;h=canvas.height=height;
    stone.width=w;stone.height=h;matte.width=Math.ceil(w/4);matte.height=Math.ceil(h/4);
    unit=Math.min(w*.74/1106,Math.max(h*.58/1106,w*.356/1106));
    lockup.width=w;lockup.height=h;
    plate.width=w;plate.height=h;paint(last);
+   window.chapters?.redraw?.();
  }
- if(!reduced){resize();new ResizeObserver(resize).observe(stage)}
+ if(!reduced){
+   resize();
+   let timer,width=stage.clientWidth;
+   new ResizeObserver(()=>{
+     // CSS fills every toolbar frame. Reallocate the canvas buffers just once.
+     clearTimeout(timer);
+     if(width!==stage.clientWidth){width=stage.clientWidth;resize()}
+     else timer=setTimeout(resize,110);
+   }).observe(stage);
+ }
  function winterScene(node,p){
    if(node.width!==w||node.height!==h){node.width=w;node.height=h}
    const ctx=node.getContext('2d');

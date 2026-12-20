@@ -75,7 +75,7 @@ const drawCard=(o,i)=>`<article class="offer">
 </button></article>`;
 $('#tariffs').innerHTML=offers.map(drawCard).join('');
 const cards=all('.offer'),count=cards.length;
-let position=0,active=-1,wheelTween,wrapping;
+let position=0,active=-1;
 const slider={value:0,unfold:reduced?1:0};
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const easeSlot=value=>{
@@ -92,6 +92,7 @@ function carousel(pos){
  const radius=span/Math.sin(step);
  cards.forEach((card,i)=>{
   const d=gsap.utils.wrap(-count/2,count/2,i-position),n=Math.abs(d);
+  if(n>=1.82&&card.style.visibility==='hidden')return;
   const theta=d*step, lit=1-smoothStep(n/1.26), scale=(mobile?.71:.75)+(mobile?.29:.25)*lit;
   // Only the face turns around Y. The stone plinth remains on the radial axis.
   const side=d<0?1:-1;
@@ -114,51 +115,107 @@ function carousel(pos){
   card.querySelector('button').tabIndex=i===center?0:-1;
  });
 }
-function routeTravel(){return 3.3*story.stage.clientHeight}
-function routeStart(){return (reduced?routes:$('#chapters')).offsetTop}
+// Keep the scroll ruler stable when the browser toolbar resizes the visible stage.
+const journey=$('.journey');
+let unit=journey.offsetHeight;
+function scrollUnit(){return unit}
+function routeStart(){return reduced?routes.offsetTop:story.finish*unit}
+function routeTravel(){return 3.3*unit}
 let scrollRefreshTimer;
 function queueScrollRefresh(){
  if(reduced)return;
  clearTimeout(scrollRefreshTimer);
- scrollRefreshTimer=setTimeout(()=>{
-   window.chapters?.measure();
-   ScrollTrigger.refresh();
- },120);
+ scrollRefreshTimer=setTimeout(()=>window.chapters?.measure(),80);
 }
-function jump(y,instant=false){window.scrollTo({top:Math.max(0,y),behavior:reduced||instant?'instant':'smooth'})}
+function jump(y,instant=false){
+ window.scrollTo({top:Math.max(0,y),behavior:reduced||instant?'instant':'smooth'});
+ if(instant&&!reduced)timeline.sync();
+}
+
+// Horizontal input changes the index offset only. Vertical scrolling still spans
+// the whole carousel, including after a wrap between the last and first cards.
+let offset=0,drag=null,dragged=false,settling,wheelTimer;
+function stopSlide(){
+ clearTimeout(wheelTimer);
+ settling?.kill();settling=null;
+}
+function slideTo(to){
+ stopSlide();
+ const from=position;
+ if(reduced||Math.abs(to-from)<.001){
+   offset=to-slider.value;carousel(to);return;
+ }
+ const state={x:from};
+ settling=gsap.to(state,{x:to,duration:Math.min(.54,.28+.22*Math.abs(to-from)),ease:'power2.out',
+   onUpdate:()=>{offset=state.x-slider.value;carousel(state.x)},
+   onComplete:()=>{settling=null}});
+}
 function moveCard(i){
- const next=(i%count+count)%count;
+ const next=gsap.utils.wrap(0,count,i);
  if(cards.some(card=>card.contains(document.activeElement))){
    cards[next].querySelector('button').focus({preventScroll:true});
  }
- if(reduced){carousel(next);return}
- const target=routeStart()+routeTravel()*(.24+.69*next/(count-1));
- if(wrapping){wrapping.kill();wrapping=null}
- if(Math.abs(next-active)>1){
-   const t={pos:position}, to=active+gsap.utils.wrap(-count/2,count/2,next-active);
-   wrapping=gsap.to(t,{pos:to,duration:.72,ease:'power2.inOut',onUpdate:()=>carousel(t.pos),
-     onComplete:()=>{wrapping=null;carousel(easeSlot(slider.value))}});
-   jump(target,true);ScrollTrigger.update();wheelTween.progress(next/(count-1));
- }else jump(target);
+ slideTo(Math.round(position)+gsap.utils.wrap(-count/2,count/2,next-active));
 }
 $('.prev').onclick=()=>moveCard(active-1);
 $('.forward').onclick=()=>moveCard(active+1);
-let startX=0,startY=0,dragged=false;
-gallery.addEventListener('pointerdown',e=>{startX=e.clientX;startY=e.clientY;dragged=false});
+const dragWidth=()=>Math.max(160,innerWidth*(innerWidth<740?.69:.32));
 gallery.addEventListener('dragstart',e=>e.preventDefault());
-gallery.addEventListener('pointerup',e=>{
- let d=startX-e.clientX;
- if(Math.abs(d)>45&&Math.abs(d)>Math.abs(startY-e.clientY)){dragged=true;moveCard(active+Math.sign(d))}
+gallery.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ dragged=false;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,time:e.timeStamp,v:0};
 });
+gallery.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
+ if(!dragged){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+   if(Math.abs(dx)<=Math.abs(dy)){drag=null;return}
+   gallery.setPointerCapture(e.pointerId);
+   stopSlide();dragged=true;drag.start=position;
+ }
+ const dt=e.timeStamp-drag.time;
+ if(dt>0)drag.v=(drag.last-e.clientX)/dt;
+ drag.time=e.timeStamp;drag.last=e.clientX;
+ const value=drag.start+dx/dragWidth();
+ offset=value-slider.value;
+ carousel(value);
+});
+function endDrag(e){
+ // A touch implicitly captured by the card button is transferred to the gallery.
+ if(e.type==='lostpointercapture'&&e.target!==gallery)return;
+ if(!drag||drag.id!==e.pointerId)return;
+ const data=drag;drag=null;
+ if(!dragged)return;
+ const shift=position-data.start;
+ const flick=e.type==='pointerup'&&e.timeStamp-data.time<90&&Math.abs(data.v)>.38;
+ let next=Math.round(position);
+ if(flick||Math.abs(shift)>.2){
+   const dir=flick?Math.sign(data.v):Math.sign(shift);
+   if(next===Math.round(data.start))next+=dir;
+ }
+ slideTo(next);
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])gallery.addEventListener(name,endDrag);
+gallery.addEventListener('click',e=>{
+ if(dragged&&e.detail){e.preventDefault();e.stopPropagation();dragged=false}
+},true);
+gallery.addEventListener('wheel',e=>{
+ if(e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY)||drag)return;
+ e.preventDefault();stopSlide();
+ const dx=e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?innerWidth:1);
+ offset+=Math.max(-.48,Math.min(.48,dx/dragWidth()));
+ carousel(slider.value+offset);
+ wheelTimer=setTimeout(()=>slideTo(Math.round(position)),110);
+},{passive:false});
 gallery.addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();moveCard(active+(e.key==='ArrowRight'?1:-1))}
 });
-cards.forEach((card,i)=>card.querySelector('button').onclick=e=>{
- if(dragged&&e.detail)return;
+cards.forEach((card,i)=>card.querySelector('button').onclick=()=>{
  if(i!==active)moveCard(i);else booking(offers[i].id);
 });
-const journey=$('.journey');
-if(!reduced)journey.style.height='calc(var(--h) * '+(story.finish+2)+')';
+
 function go(id){
  if(menu.open)menu.close();
  requestAnimationFrame(()=>{
@@ -166,39 +223,96 @@ function go(id){
  if(id==='home')y=0;
  else if(id==='service'||id==='lounge'){
    const t=id==='service'?1.62:4.89;
-   y=reduced?$(id==='service'?'.guide-copy':'.room-copy').offsetTop:story.stage.clientHeight*story.distance(t);
+   y=reduced?$(id==='service'?'.guide-copy':'.room-copy').offsetTop:unit*story.distance(t);
  }else if(!reduced&&['gift','questions','winter'].includes(id))y=chapters.target(id);
  else if(id==='routes')y=routeStart()+(reduced?0:routeTravel()*.235);
  else y=document.getElementById(id)?.offsetTop;
- if(y!==undefined)jump(y,Math.abs(y-scrollY)>innerHeight*3);
+ if(y!==undefined)jump(y,Math.abs(y-scrollY)>innerHeight*1.5);
  });
 }
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();let id=a.hash.slice(1);if(location.hash!==a.hash)history.pushState(null,'',a.hash);go(id)});
 addEventListener('popstate',()=>go(location.hash.slice(1)||'home'));
-gsap.registerPlugin(ScrollTrigger);
-ScrollTrigger.config({ignoreMobileResize:true});
 carousel(0);
-if(!reduced){
- const playhead={frame:0};
- gsap.to(playhead,{frame:story.finish,ease:'none',onUpdate:()=>{
-   const frame=story.frameAt(playhead.frame);
-   story.paint(frame);
-   setFilmOffscreen(frame>=.85);
- },
- scrollTrigger:{trigger:journey,start:'top top',end:()=>story.stage.clientHeight*story.finish,scrub:.14}});
- // Mobile toolbars can resize the stage while the page is in motion.
- new ResizeObserver(queueScrollRefresh).observe(story.stage);
- wheelTween=gsap.to(slider,{value:count-1,ease:'none',onUpdate:()=>{if(!wrapping)carousel(easeSlot(slider.value))},
- scrollTrigger:{trigger:routes,start:()=>routeStart()+.24*routeTravel(),end:()=>routeStart()+.93*routeTravel(),scrub:.14}});
- // The lounge stays pinned under the gallery for one extra viewport.
- const reveal=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{
-   start:routeStart,end:()=>routeStart()+story.stage.clientHeight*.73,scrub:true
- }});
- reveal.fromTo('.hall',{autoAlpha:0},{autoAlpha:1,duration:.64},0)
-       .fromTo('.gallery',{yPercent:16,scale:.92},{yPercent:0,scale:1,duration:1},0)
-       .to(slider,{unfold:1,ease:'power2.inOut',duration:.83,onUpdate:()=>carousel(position)},.12);
- gsap.fromTo($('.hall-back'),{scale:1.29,filter:'saturate(1.16) contrast(1.04) blur(1px)'},{scale:1.51,filter:'saturate(1.03) contrast(1.04) blur(12px)',ease:'none',scrollTrigger:{start:routeStart,end:()=>routeStart()+routeTravel()+story.stage.clientHeight*1.35,scrub:true}});
-}
+// One reversible playhead drives both canvases, every heading and every layer.
+// Only explicit navigation can jump. Touch inertia and wheel events stay native.
+const timeline=(()=>{
+ if(reduced)return;
+ const hall=$('.hall'),back=$('.hall-back');
+ const reveal=gsap.timeline({paused:true,defaults:{ease:'none'}})
+   .fromTo(hall,{autoAlpha:0},{autoAlpha:1,duration:.64},0)
+   .fromTo(gallery,{yPercent:16,scale:.92},{yPercent:0,scale:1,duration:1},0)
+   .to(slider,{unfold:1,ease:'power2.inOut',duration:.83},.12);
+ const zoom=gsap.fromTo(back,{scale:1.29,'--hall-blur':0},
+   {scale:1.51,'--hall-blur':1,paused:true,ease:'none'});
+ const sat=n=>Math.min(1,Math.max(0,n));
+ let warmed=false;
+ let frame=0,previous=0,current=0,limit=0;
+ function target(){return Math.min(limit,Math.max(0,scrollY/unit))}
+ function draw(y,force=false){
+   const old=current;current=y;
+   const r=y-story.finish, travel=routeTravel()/unit;
+   if(!warmed&&r>=-2.4){
+     warmed=true;
+     for(const img of gallery.querySelectorAll('img')){
+       img.loading='eager';img.decode().catch(()=>{});
+     }
+   }
+   if(force||y<=story.finish||old<story.finish){
+     const p=story.frameAt(Math.min(story.finish,y));
+     story.paint(p);setFilmOffscreen(p>=.85);
+   }
+   if(force||(Math.max(old,y)>=story.finish&&Math.min(old,y)<=story.finish+travel+1.35)){
+     reveal.progress(sat(r/.73));
+     zoom.progress(sat(r/(travel+1.35)));
+     const value=easeSlot((count-1)*sat((r/travel-.24)/.69));
+     if(r<0||r>travel+.85){
+       stopSlide();drag=null;
+       if(r<0)offset=0;
+     }else if(drag&&dragged){
+       // Keep the grabbed card under the finger as vertical inertia settles.
+       offset=position-value;
+     }else if(value!==slider.value&&!settling){
+       clearTimeout(wheelTimer);
+     }
+     if(force||value!==slider.value||r<.8||position!==value+offset)carousel(value+offset);
+     slider.value=value;
+     routes.inert=r<.32||r>travel+.24;
+     lines.headings(r*unit);
+   }
+   if(force||Math.max(old,y)>=story.finish+travel)chapters.paint(Math.max(0,r-travel));
+   header.classList.toggle('through',y>.14&&y<2.35);
+ }
+ function tick(now){
+   frame=0;
+   const goal=target(),delta=goal-current;
+   if(Math.abs(delta)*unit<.45){
+     if(delta)draw(goal);
+     previous=0;return;
+   }
+   const dt=previous?Math.min(32,now-previous):16.67;
+   previous=now;
+   // Ignore stale frame time after a stall. Limit travel even on a fast fling,
+   // tightening the step for the short dissolves, carousel and patterned wipes.
+   const fine=(current>2.6&&current<4.32)||current>story.finish+.7;
+   const step=Math.min(Math.abs(delta)*(1-Math.exp(-dt/54)),dt*(fine?.0036:.0049),fine?.047:.075);
+   draw(current+Math.sign(delta)*step);
+   request();
+ }
+ function request(){if(!frame)frame=requestAnimationFrame(tick)}
+ function sync(){
+   cancelAnimationFrame(frame);frame=previous=0;
+   draw(target(),true);
+ }
+ function measure(end){
+   limit=story.finish+routeTravel()/unit+end;
+   $('main').style.height='calc(var(--h) + '+(limit*unit)+'px)';
+   draw(Math.min(current,limit),true);
+   request();
+ }
+ addEventListener('scroll',request,{passive:true});
+ new ResizeObserver(queueScrollRefresh).observe(journey);
+ return {measure,sync,get current(){return current}};
+})();
 function setFilmOffscreen(hide){
  if(offscreen===hide)return;
  offscreen=hide;
@@ -206,12 +320,14 @@ function setFilmOffscreen(hide){
 }
 function track(){
  if(reduced)setFilmOffscreen(scrollY>innerHeight);
- routes.inert=!reduced&&(scrollY<routeStart()+story.stage.clientHeight*.32||scrollY>routeStart()+routeTravel()+story.stage.clientHeight*.24);
  header.classList.toggle('scrolled',scrollY>45);
  if(reduced)header.classList.toggle('solid',scrollY+88>$('#questions').offsetTop&&scrollY<$('#winter').offsetTop);
 }
-addEventListener('scroll',track,{passive:true});addEventListener('resize',()=>{track();carousel(position)});
-addEventListener('load',()=>{ScrollTrigger.refresh();track();if(location.hash&&location.hash!=='#tour')go(location.hash.substring(1))});
+addEventListener('scroll',track,{passive:true});
+addEventListener('resize',()=>{track();if(reduced)carousel(position)});
+addEventListener('load',()=>{track();if(location.hash&&location.hash!=='#tour')go(location.hash.substring(1))});
+
+
 let giftValue=data.gift.valuesRub[0],chosen;
 function values(){
  $('.values').innerHTML=data.gift.valuesRub.map(v=>'<button aria-pressed="'+(v===giftValue)+'" data-value="'+v+'">'+money(v)+'</button>').join('');

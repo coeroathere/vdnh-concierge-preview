@@ -75,9 +75,9 @@ window.lines=(()=>{
      item.style.translate=dx+'px '+dy+'px';
    });
  }
- function headings(){
-   const first=$('.heading'),r=story.stage.clientHeight;
-   const distance=scrollY-routeStart();
+ function headings(distance=timeline.current*scrollUnit()-routeStart()){
+   const first=$('.heading'),r=scrollUnit();
+
    if(distance>=-r*.25&&distance<=r*1.35){
      const u=distance/r;
      for(const card of cards){
@@ -113,11 +113,14 @@ window.lines=(()=>{
    });
    all('footer > div').forEach(el=>contacts.observe(el));
    setTimeout(()=>document.body.classList.add("entered"),1400);
-   addEventListener('scroll',headings,{passive:true});
+
    const refresh=()=>{prepare();headings();queueScrollRefresh()};
    document.fonts.ready.then(refresh);
-   let timer;
-   addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(refresh,120)});
+   let timer,width=innerWidth;
+   addEventListener('resize',()=>{
+     if(width===innerWidth)return;
+     width=innerWidth;clearTimeout(timer);timer=setTimeout(refresh,120);
+   });
    for(const row of all('#faq details'))row.addEventListener('toggle',()=>{if(row.open)split(row.querySelector('p'))});
  }
  return {show,headings};
@@ -125,12 +128,12 @@ window.lines=(()=>{
 
 // The carousel, the gift photo, and later chapters use the same pinned viewport.
 window.chapters=(()=>{
- const wrap=$('#chapters'), flow=$('.qa-flow'), gift=$('#gift'), faq=$('#questions'), night=$('#winter');
+ const flow=$('.qa-flow'), gift=$('#gift'), faq=$('#questions'), night=$('#winter');
  const curtain=$('.interlude'), print=$('.tracery'), photo=$('.gift-photo');
  const rows=all('#faq details'), gifts=$('.gift-text'), title=$('.qa-title');
  const sat=n=>Math.min(1,Math.max(0,n)), mix=(t,a,b)=>smoothStep((t-a)/(b-a));
  let vh,extra,end,lead,over=0,locations=[],last=-1,winterDraw=()=>{};
- const state={value:0};
+
  function target(name){
    const at={gift:1.75,questions:3.64,night:lead, winter:lead+2.23,faqEnd:4.15+extra};
    return routeStart()+routeTravel()+vh*at[name];
@@ -181,30 +184,31 @@ window.chapters=(()=>{
        row.style.setProperty('--rule',show*(1-leave));
      });
    }
-   if(d>0||t<.1)winterDraw(sat((t-lead)/2.3),sat((t-fall-.68)/.72));
+   if(d>0)winterDraw(sat((t-lead)/2.3),sat((t-fall-.68)/.72));
  }
  function measure(){
-   vh=story.stage.clientHeight;
+   unit=journey.offsetHeight;vh=unit;
    over=Math.max(0,flow.offsetHeight-vh);
    extra=over/vh;
    locations=rows.map(r=>r.offsetTop);
    lead=6.01+extra;end=lead+2.3;
-   wrap.style.height=routeTravel()+(end+1)*vh+'px';
-   paint(state.value*end);
+   timeline.measure(end);
  }
  function init(draw){
    if(reduced)return;
    winterDraw=draw;measure();
-   gsap.to(state,{value:1,ease:'none',onUpdate:()=>paint(state.value*end),
-     scrollTrigger:{start:()=>routeStart()+routeTravel(),end:()=>routeStart()+routeTravel()+end*vh,scrub:.14}});
+   timeline.sync();
    new ResizeObserver(queueScrollRefresh).observe(flow);
    for(const row of rows)row.addEventListener('toggle',()=>{
      if(!row.open)return;
+     const origin=scrollY;
      requestAnimationFrame(()=>{
-       const rect=row.getBoundingClientRect(),needed=rect.bottom-vh*.92;
+       if(!row.open||Math.abs(scrollY-origin)>2)return;
+       measure();
+       const rect=row.getBoundingClientRect(),needed=rect.bottom-story.stage.clientHeight*.92;
        if(needed>0)jump(Math.min(target('faqEnd'),Math.max(scrollY,routeStart()+routeTravel()+3.85*vh)+needed));
      });
    });
  }
- return {target,measure,init,redraw(){if(last>=0)paint(last)}};
+ return {target,measure,init,paint,redraw(){if(last>=0)paint(last)}};
 })();
