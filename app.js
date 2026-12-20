@@ -1,5 +1,6 @@
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const {reduced}=story;
+const stepMode=!reduced&&pageOptions.get('scroll')==='step';
 // Embedded mask also works when opening index.html directly from disk.
 const silhouette='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 317.01 438.19"><path d="'+data.rim[0]+'"/></svg>';
 document.documentElement.style.setProperty('--ticket','url("data:image/svg+xml,'+encodeURIComponent(silhouette)+'")');
@@ -120,6 +121,7 @@ function queueScrollRefresh(){
  scrollRefreshTimer=setTimeout(()=>window.chapters?.measure(),80);
 }
 function jump(y,instant=false){
+ window.sceneSteps?.cancel();
  window.scrollTo({top:Math.max(0,y),behavior:reduced||instant?'instant':'smooth'});
  if(instant&&!reduced)timeline.sync();
 }
@@ -274,7 +276,7 @@ const timeline=(()=>{
    if(force||Math.max(old,y)>=story.finish+travel)chapters.paint(Math.max(0,r-travel));
    header.classList.toggle('through',y>.14&&y<2.35);
  }
- const plain=new URLSearchParams(location.search).get('return')==='plain';
+ const plain=!stepMode&&pageOptions.get('return')==='plain';
  const rewind=plain?createPageReturn(draw):null;
  let frame=0,previous=0;
  function tick(now){
@@ -284,7 +286,7 @@ const timeline=(()=>{
    // Like the original 0.36 s scrub, lose half the remaining distance every
    // 36 ms. Never integrate velocity or queue old wheel/touch destinations.
    const dt=previous?Math.min(32,now-previous):16.67;
-   const direct=plain||document.body.classList.contains('touring')||Math.abs(delta)*unit<.6;
+   const direct=stepMode||plain||document.body.classList.contains('touring')||Math.abs(delta)*unit<.6;
    const distance=Math.abs(delta);
    const stride=Math.min(distance*(1-Math.pow(.5,dt/36)),.09+.09*distance);
    const y=direct?goal:current+Math.sign(delta)*stride;
@@ -302,10 +304,11 @@ const timeline=(()=>{
  function measure(end){
    limit=story.finish+routeTravel()/unit+end;
    $('main').style.height='calc(var(--h) + '+(limit*unit)+'px)';
+   window.sceneSteps?.reflow();
    if(rewind?.refresh())return;
    sync();
  }
- addEventListener('scroll',request,{passive:true});
+ addEventListener('scroll',stepMode?()=>tick(performance.now()):request,{passive:true});
  new ResizeObserver(queueScrollRefresh).observe(journey);
  return {measure,sync,get current(){return current},get rendered(){return rendered}};
 })();

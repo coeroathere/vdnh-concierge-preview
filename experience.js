@@ -99,6 +99,7 @@
  }
  function tour(){
    if(reduced){location.assign('?motion=on#tour');return}
+   window.sceneSteps?.cancel();
    cancel();
    const pos={y:0},vh=scrollUnit();
    document.body.classList.add('touring');
