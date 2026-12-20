@@ -59,7 +59,6 @@ const story = (() => {
        else cancelAnimationFrame(shot.frame);
        shot.frame=null;
      }
-     if(!shot.active&&el.currentTime>0)el.currentTime=0;
      return;
    }
    if(!el.ended)el.play().then(()=>schedule(shot)).catch(()=>{});
@@ -72,7 +71,7 @@ const story = (() => {
  if(!reduced)for(const [id,from,to,prefetch] of [['arrival',.595,1.34,.10],['guide',1.12,2.1,.64]]){
    const el=document.createElement('video');
    el.muted=true;el.playsInline=true;el.preload='auto';
-   clips[id]={el,id,from,to,prefetch,active:false};
+   clips[id]={el,id,from,to,prefetch,active:false,rewindWhenDistant:false};
    el.addEventListener('loadeddata',()=>{if(clips[id].active)paint(last)});
    el.addEventListener('ended',()=>{if(clips[id].active)paint(last)});
  }
@@ -82,7 +81,16 @@ const story = (() => {
        shot.el.src='assets/'+shot.id+'.mp4?v=4';
      }
      const active=p>=shot.from&&p<shot.to;
-     if(shot.active!==active){shot.active=active;playClip(shot)}
+     if(shot.active!==active){
+       shot.active=active;
+       if(active)shot.rewindWhenDistant=true;
+       playClip(shot);
+     }
+     // A small reversal at the edit point should resume from the current frame.
+     if(shot.rewindWhenDistant&&p<shot.from-.26){
+       shot.rewindWhenDistant=false;
+       if(shot.el.currentTime>0)shot.el.currentTime=0;
+     }
    }
  }
  function picture(key,z=1,x=.5,y=.5,ctx=c) {

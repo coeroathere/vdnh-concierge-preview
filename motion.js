@@ -114,7 +114,7 @@ window.lines=(()=>{
    all('footer > div').forEach(el=>contacts.observe(el));
    setTimeout(()=>document.body.classList.add("entered"),1400);
    addEventListener('scroll',headings,{passive:true});
-   const refresh=()=>{prepare();headings();window.chapters?.measure();story.paint(story.frameAt(scrollY/story.stage.clientHeight))};
+   const refresh=()=>{prepare();headings();queueScrollRefresh()};
    document.fonts.ready.then(refresh);
    let timer;
    addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(refresh,120)});
@@ -199,12 +199,8 @@ window.chapters=(()=>{
    if(reduced)return;
    winterDraw=draw;measure();
    gsap.to(state,{value:1,ease:'none',onUpdate:()=>paint(state.value*end),
-     scrollTrigger:{trigger:wrap,start:'top top',end:()=>'+='+end*vh,scrub:.26}});
-   let tick;
-   new ResizeObserver(()=>{
-     cancelAnimationFrame(tick);
-     tick=requestAnimationFrame(()=>{measure();ScrollTrigger.refresh()});
-   }).observe(flow);
+     scrollTrigger:{trigger:wrap,start:'top top',end:()=>'+='+end*vh,scrub:.14}});
+   new ResizeObserver(queueScrollRefresh).observe(flow);
    for(const row of rows)row.addEventListener('toggle',()=>{
      if(!row.open)return;
      requestAnimationFrame(()=>{

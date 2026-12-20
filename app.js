@@ -116,6 +116,15 @@ function carousel(pos){
 }
 function routeTravel(){return 3.3*story.stage.clientHeight}
 function range(el){return el.offsetHeight-el.firstElementChild.offsetHeight}
+let scrollRefreshTimer;
+function queueScrollRefresh(){
+ if(reduced)return;
+ clearTimeout(scrollRefreshTimer);
+ scrollRefreshTimer=setTimeout(()=>{
+   window.chapters?.measure();
+   ScrollTrigger.refresh();
+ },120);
+}
 function jump(y,instant=false){window.scrollTo({top:Math.max(0,y),behavior:reduced||instant?'instant':'smooth'})}
 function moveCard(i){
  const next=(i%count+count)%count;
@@ -171,24 +180,16 @@ ScrollTrigger.config({ignoreMobileResize:true});
 carousel(0);
 if(!reduced){
  const playhead={frame:0};
- gsap.to(playhead,{frame:story.finish,ease:'none',onUpdate:()=>story.paint(story.frameAt(playhead.frame)),
- scrollTrigger:{trigger:journey,start:'top top',end:()=>story.stage.clientHeight*story.finish,scrub:.36}});
- // A mobile toolbar can change the CSS viewport without a desktop-style resize.
- let stageHeight=story.stage.clientHeight;
- let viewportRefresh=0;
- new ResizeObserver(()=>{
-   const nextHeight=story.stage.clientHeight;
-   if(nextHeight===stageHeight)return;
-   stageHeight=nextHeight;
-   cancelAnimationFrame(viewportRefresh);
-   viewportRefresh=requestAnimationFrame(()=>{
-     window.chapters?.measure();
-     ScrollTrigger.refresh();
-   });
- }).observe(story.stage);
+ gsap.to(playhead,{frame:story.finish,ease:'none',onUpdate:()=>{
+   const frame=story.frameAt(playhead.frame);
+   story.paint(frame);
+   setFilmOffscreen(frame>=.85);
+ },
+ scrollTrigger:{trigger:journey,start:'top top',end:()=>story.stage.clientHeight*story.finish,scrub:.14}});
+ // Mobile toolbars can resize the stage while the page is in motion.
+ new ResizeObserver(queueScrollRefresh).observe(story.stage);
  wheelTween=gsap.to(slider,{value:count-1,ease:'none',onUpdate:()=>{if(!wrapping)carousel(easeSlot(slider.value))},
- scrollTrigger:{trigger:routes,start:()=>routes.offsetTop+.24*routeTravel(),end:()=>routes.offsetTop+.93*routeTravel(),scrub:.38,
- snap:{snapTo:1/(count-1),directional:false,inertia:false,delay:.13,duration:{min:.18,max:.4},ease:'power2.inOut'}}});
+ scrollTrigger:{trigger:routes,start:()=>routes.offsetTop+.24*routeTravel(),end:()=>routes.offsetTop+.93*routeTravel(),scrub:.14}});
  // The lounge stays pinned under the gallery for one extra viewport.
  const reveal=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{
    trigger:routes,start:'top top',end:()=>'+='+story.stage.clientHeight*.73,scrub:true
@@ -198,9 +199,13 @@ if(!reduced){
        .to(slider,{unfold:1,ease:'power2.inOut',duration:.83,onUpdate:()=>carousel(position)},.12);
  gsap.fromTo($('.hall-back'),{scale:1.29,filter:'saturate(1.16) contrast(1.04) blur(1px)'},{scale:1.51,filter:'saturate(1.03) contrast(1.04) blur(12px)',ease:'none',scrollTrigger:{trigger:routes,start:'top top',end:'bottom bottom',scrub:true}});
 }
+function setFilmOffscreen(hide){
+ if(offscreen===hide)return;
+ offscreen=hide;
+ syncFilm();
+}
 function track(){
- const hide=scrollY>(reduced?innerHeight:story.distance(.88)*story.stage.clientHeight);
- if(offscreen!==hide){offscreen=hide;syncFilm()}
+ if(reduced)setFilmOffscreen(scrollY>innerHeight);
  routes.inert=!reduced&&(scrollY<routes.offsetTop+story.stage.clientHeight*.32||scrollY>routes.offsetTop+routeTravel()+story.stage.clientHeight*.24);
  header.classList.toggle('scrolled',scrollY>45);
  if(reduced)header.classList.toggle('solid',scrollY+88>$('#questions').offsetTop&&scrollY<$('#winter').offsetTop);

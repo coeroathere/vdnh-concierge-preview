@@ -5,6 +5,7 @@
 :root{--ink:#191f20;--milk:#fffaf0;--gold:#e5c494;--gutter:clamp(22px,4.35vw,100px);--edge:rgba(255,249,230,.46);--paper:#f0ebe2;--h:100vh}
 @supports (height:100dvh){:root{--h:100dvh}}
 *{box-sizing:border-box}
+html.moving{overflow-anchor:none}
 body{margin:0;color:var(--milk);background:var(--ink);font:400 15px/1.6 Text,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button,a{color:inherit;background:none;text-decoration:none;font:inherit;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button{line-height:1.3}
