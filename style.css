@@ -50,10 +50,10 @@ header.solid{background:#1b2121f5;height:86px}
  .hall{visibility:hidden;pointer-events:auto}
  .hall-back{inset:-4%;width:108%;height:108%;transform-origin:57% 63%}
 }
-#hero .primary{transition:background .3s ease,visibility 0s .32s,filter .32s}
-.first-cut #hero .primary{visibility:hidden;pointer-events:none;filter:opacity(0)}
-.leaving #hero .primary{pointer-events:none}
-#hero{position:absolute;inset:13% 0 11%;display:flex;align-items:center;flex-direction:column;justify-content:center;text-align:center;text-shadow:0 3px 28px #19160940}
+:is(#hero,.return-title) .primary{transition:background .3s ease,visibility 0s .32s,filter .32s}
+.first-cut :is(#hero,.return-title) .primary{visibility:hidden;pointer-events:none;filter:opacity(0)}
+.leaving :is(#hero,.return-title) .primary{pointer-events:none}
+:is(#hero,.return-title){position:absolute;inset:13% 0 11%;display:flex;align-items:center;flex-direction:column;justify-content:center;text-align:center;text-shadow:0 3px 28px #19160940}
 .eyebrow,.deck,.count{font:600 clamp(10px,.72vw,13px)/1.45 Text,sans-serif;letter-spacing:.23em;text-transform:uppercase}
 .eyebrow{gap:17px}
 .eyebrow span{width:45px;height:1px;background:currentColor;opacity:.65}
@@ -180,7 +180,7 @@ header{height:92px}.brand{width:119px}.scrolled .brand{width:107px}
 header.scrolled,header.solid{height:74px}
 .contact{height:44px;background:transparent;padding:0;border:0;gap:0;font-size:11px}
 .contact svg,#burger span{display:none}#burger{width:48px}#burger i{width:26px}
-#hero{inset:12% 0 9%}.eyebrow{gap:10px;font-size:9px;letter-spacing:.18em}.eyebrow span{width:25px}
+:is(#hero,.return-title){inset:12% 0 9%}.eyebrow{gap:10px;font-size:9px;letter-spacing:.18em}.eyebrow span{width:25px}
 h1{font-size:clamp(42px,14.4vw,86px);line-height:.96;margin:4svh 0 6svh}
 h1 em{display:block;font-size:1.16em}
 h1 br{display:none}h1 i{margin-left:0}
@@ -206,7 +206,7 @@ h1 br{display:none}h1 i{margin-left:0}
 header,header.scrolled{height:62px}.brand,.scrolled .brand{width:104px}
 h1{font-size:12.5svh;margin:3svh 0 5svh}.primary{min-height:44px}.deck{min-height:56px}
 .scene h2{font-size:11svh}.scene p,.scene .eyebrow,.scene .line{margin:8px 0;font-size:12px}
-#hero .primary{transform:none}
+:is(#hero,.return-title) .primary{transform:none}
  #routes{--card:39svh}.heading{top:16%}.heading .eyebrow{display:none}
 }
-html.still *{animation:none!important;transition:none!important}html.still .journey{height:auto}html.still .stage{height:auto;position:relative}html.still #film,html.still .veil{height:var(--h)}html.still #world,html.still #stone,html.still .progress{display:none}html.still #hero{position:relative;height:var(--h);inset:auto}html.still .deck{top:calc(var(--h) - max(12svh,78px) - env(safe-area-inset-bottom,0px));bottom:auto}html.still .scene,html.still .room-copy{position:relative;visibility:visible;left:auto;top:auto;width:100%;padding:22svh 8% 12svh;min-height:82svh;background:linear-gradient(#12182055,#101513df),var(--scene) center/cover}html.still .gate-copy{--scene:url(assets/arch.webp)}html.still .guide-copy{--scene:url(assets/guide.webp)}html.still .room-copy{--scene:url(assets/room.webp)}html.still #routes{height:var(--h)}
+html.still *{animation:none!important;transition:none!important}html.still .journey{height:auto}html.still .stage{height:auto;position:relative}html.still #film,html.still .veil{height:var(--h)}html.still #world,html.still #stone,html.still .progress{display:none}html.still :is(#hero,.return-title){position:relative;height:var(--h);inset:auto}html.still .deck{top:calc(var(--h) - max(12svh,78px) - env(safe-area-inset-bottom,0px));bottom:auto}html.still .scene,html.still .room-copy{position:relative;visibility:visible;left:auto;top:auto;width:100%;padding:22svh 8% 12svh;min-height:82svh;background:linear-gradient(#12182055,#101513df),var(--scene) center/cover}html.still .gate-copy{--scene:url(assets/arch.webp)}html.still .guide-copy{--scene:url(assets/guide.webp)}html.still .room-copy{--scene:url(assets/room.webp)}html.still #routes{height:var(--h)}

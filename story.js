@@ -140,7 +140,7 @@ const story = (() => {
       picture(key,1.015+.20*mix(p,1.12,2.1),w/h<1?.5+.103*drift:.52,.39,c);
       shade('#0c171bd1','#2217090a',false,c);
     }else{
-      picture('room',1+.37*mix(p,3.5,5.5),.57,.63);
+      picture('room',1+.37*mix(p,3.5,5.5),.57,.63,c);
       const lights=1-mix(p,4.38,4.79);
       shade('#13171998','#161a1c50',true,c,1-.74*lights);
     }
@@ -399,5 +399,17 @@ const story = (() => {
    ctx.clearRect(0,0,w,h);
    portal(time(p,.10,.9),'winter',p,ctx);
  }
- return {paint,enableClips,reduced,stage,frameAt,distance,finish,winterScene};
+ function still(node,key,p){
+   if(node.width!==w||node.height!==h){node.width=w;node.height=h}
+   const ctx=node.getContext('2d');
+   ctx.fillStyle='#242423';ctx.fillRect(0,0,w,h);
+   if(key==='home'){
+     if(!video.videoWidth||video.readyState<2)return;
+     const ratio=Math.max(w/video.videoWidth,h/video.videoHeight);
+     const width=video.videoWidth*ratio,height=video.videoHeight*ratio;
+     ctx.drawImage(video,(w-width)/2,(h-height)/2,width,height);
+   }else if(key==='map')mapView(p,ctx);
+   else view(key,p,ctx);
+ }
+ return {paint,still,enableClips,reduced,stage,frameAt,distance,finish,winterScene};
 })();

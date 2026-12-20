@@ -76,12 +76,8 @@ const drawCard=(o,i)=>`<article class="offer">
 $('#tariffs').innerHTML=offers.map(drawCard).join('');
 const cards=all('.offer'),count=cards.length;
 let position=0,active=-1;
-const slider={value:0,unfold:reduced?1:0};
+const slider={unfold:reduced?1:0};
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-const easeSlot=value=>{
- const index=Math.floor(value),u=value-index;
- return index+smoothStep(u);
-};
 function carousel(pos){
  position=pos;
  const center=gsap.utils.wrap(0,count,Math.round(pos));
@@ -120,7 +116,8 @@ const journey=$('.journey');
 let unit=journey.offsetHeight;
 function scrollUnit(){return unit}
 function routeStart(){return reduced?routes.offsetTop:story.finish*unit}
-function routeTravel(){return 3.3*unit}
+function routeTravel(){return 1.38*unit}
+function routeLanding(){return routeStart()+.93*unit}
 let scrollRefreshTimer;
 function queueScrollRefresh(){
  if(reduced)return;
@@ -132,10 +129,24 @@ function jump(y,instant=false){
  if(instant&&!reduced)timeline.sync();
 }
 
-// Horizontal input changes the index offset only. Vertical scrolling still spans
-// the whole carousel, including after a wrap between the last and first cards.
-let offset=0,drag=null,dragged=false,settling,wheelTimer;
+// Vertical travel only opens the gallery. Selection belongs to the visitor.
+let drag=null,dragged=false,settling,wheelTimer,hint,hinted=false;
+function cancelHint(){
+ hint?.cancel();hint=null;
+}
+function hintSwipe(){
+ if(hinted||reduced)return;
+ hinted=true;
+ const face=cards[active].querySelector('button');
+ hint=face.animate([
+   {translate:'0px',rotate:'0deg'},
+   {translate:'-8%',rotate:'-2deg',offset:.32},
+   {translate:'4%',rotate:'1deg',offset:.69},
+   {translate:'0px',rotate:'0deg'}
+ ],{duration:960,easing:'ease-in-out'});
+}
 function stopSlide(){
+ cancelHint();
  clearTimeout(wheelTimer);
  settling?.kill();settling=null;
 }
@@ -143,11 +154,11 @@ function slideTo(to){
  stopSlide();
  const from=position;
  if(reduced||Math.abs(to-from)<.001){
-   offset=to-slider.value;carousel(to);return;
+   carousel(to);return;
  }
  const state={x:from};
  settling=gsap.to(state,{x:to,duration:Math.min(.54,.28+.22*Math.abs(to-from)),ease:'power2.out',
-   onUpdate:()=>{offset=state.x-slider.value;carousel(state.x)},
+   onUpdate:()=>carousel(state.x),
    onComplete:()=>{settling=null}});
 }
 function moveCard(i){
@@ -163,7 +174,7 @@ const dragWidth=()=>Math.max(160,innerWidth*(innerWidth<740?.69:.32));
 gallery.addEventListener('dragstart',e=>e.preventDefault());
 gallery.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
- dragged=false;
+ cancelHint();dragged=false;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,time:e.timeStamp,v:0};
 });
 gallery.addEventListener('pointermove',e=>{
@@ -179,7 +190,6 @@ gallery.addEventListener('pointermove',e=>{
  if(dt>0)drag.v=(drag.last-e.clientX)/dt;
  drag.time=e.timeStamp;drag.last=e.clientX;
  const value=drag.start+dx/dragWidth();
- offset=value-slider.value;
  carousel(value);
 });
 function endDrag(e){
@@ -205,8 +215,7 @@ gallery.addEventListener('wheel',e=>{
  if(e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY)||drag)return;
  e.preventDefault();stopSlide();
  const dx=e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?innerWidth:1);
- offset+=Math.max(-.48,Math.min(.48,dx/dragWidth()));
- carousel(slider.value+offset);
+ carousel(position+Math.max(-.48,Math.min(.48,dx/dragWidth())));
  wheelTimer=setTimeout(()=>slideTo(Math.round(position)),110);
 },{passive:false});
 gallery.addEventListener('keydown',e=>{
@@ -225,16 +234,15 @@ function go(id){
    const t=id==='service'?1.62:4.89;
    y=reduced?$(id==='service'?'.guide-copy':'.room-copy').offsetTop:unit*story.distance(t);
  }else if(!reduced&&['gift','questions','winter'].includes(id))y=chapters.target(id);
- else if(id==='routes')y=routeStart()+(reduced?0:routeTravel()*.235);
+ else if(id==='routes')y=reduced?routeStart():routeLanding();
  else y=document.getElementById(id)?.offsetTop;
- if(y!==undefined)jump(y,Math.abs(y-scrollY)>innerHeight*1.5);
+ if(y!==undefined)jump(y,true);
  });
 }
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();let id=a.hash.slice(1);if(location.hash!==a.hash)history.pushState(null,'',a.hash);go(id)});
 addEventListener('popstate',()=>go(location.hash.slice(1)||'home'));
 carousel(0);
-// One reversible playhead drives both canvases, every heading and every layer.
-// Only explicit navigation can jump. Touch inertia and wheel events stay native.
+// Sample the actual viewport once per frame. No second inertia after native input.
 const timeline=(()=>{
  if(reduced)return;
  const hall=$('.hall'),back=$('.hall-back');
@@ -246,10 +254,10 @@ const timeline=(()=>{
    {scale:1.51,'--hall-blur':1,paused:true,ease:'none'});
  const sat=n=>Math.min(1,Math.max(0,n));
  let warmed=false;
- let frame=0,previous=0,current=0,limit=0;
+ let current=0,rendered=0,limit=0;
  function target(){return Math.min(limit,Math.max(0,scrollY/unit))}
  function draw(y,force=false){
-   const old=current;current=y;
+   const old=rendered;rendered=y;
    const r=y-story.finish, travel=routeTravel()/unit;
    if(!warmed&&r>=-2.4){
      warmed=true;
@@ -264,54 +272,36 @@ const timeline=(()=>{
    if(force||(Math.max(old,y)>=story.finish&&Math.min(old,y)<=story.finish+travel+1.35)){
      reveal.progress(sat(r/.73));
      zoom.progress(sat(r/(travel+1.35)));
-     const value=easeSlot((count-1)*sat((r/travel-.24)/.69));
-     if(r<0||r>travel+.85){
-       stopSlide();drag=null;
-       if(r<0)offset=0;
-     }else if(drag&&dragged){
-       // Keep the grabbed card under the finger as vertical inertia settles.
-       offset=position-value;
-     }else if(value!==slider.value&&!settling){
-       clearTimeout(wheelTimer);
-     }
-     if(force||value!==slider.value||r<.8||position!==value+offset)carousel(value+offset);
-     slider.value=value;
+     if(force||r<.8||old-story.finish<.8)carousel(position);
+     if(r>=.78&&r<=travel+.1)hintSwipe();
+     else cancelHint();
      routes.inert=r<.32||r>travel+.24;
      lines.headings(r*unit);
    }
    if(force||Math.max(old,y)>=story.finish+travel)chapters.paint(Math.max(0,r-travel));
    header.classList.toggle('through',y>.14&&y<2.35);
  }
- function tick(now){
-   frame=0;
-   const goal=target(),delta=goal-current;
-   if(Math.abs(delta)*unit<.45){
-     if(delta)draw(goal);
-     previous=0;return;
-   }
-   const dt=previous?Math.min(32,now-previous):16.67;
-   previous=now;
-   // Ignore stale frame time after a stall. Limit travel even on a fast fling,
-   // tightening the step for the short dissolves, carousel and patterned wipes.
-   const fine=(current>2.6&&current<4.32)||current>story.finish+.7;
-   const step=Math.min(Math.abs(delta)*(1-Math.exp(-dt/54)),dt*(fine?.0036:.0049),fine?.047:.075);
-   draw(current+Math.sign(delta)*step);
-   request();
+ const plain=new URLSearchParams(location.search).get('return')==='plain';
+ const rewind=plain?createPageReturn(draw):null;
+ function update(){
+   const y=target();
+   if(current===y)return;
+   const before=current;current=y;
+   if(!rewind?.move(y,before))draw(y);
  }
- function request(){if(!frame)frame=requestAnimationFrame(tick)}
  function sync(){
-   cancelAnimationFrame(frame);frame=previous=0;
-   draw(target(),true);
+   rewind?.clear();current=target();
+   draw(current,true);
  }
  function measure(end){
    limit=story.finish+routeTravel()/unit+end;
    $('main').style.height='calc(var(--h) + '+(limit*unit)+'px)';
-   draw(Math.min(current,limit),true);
-   request();
+   if(rewind?.refresh())return;
+   sync();
  }
- addEventListener('scroll',request,{passive:true});
+ addEventListener('scroll',update,{passive:true});
  new ResizeObserver(queueScrollRefresh).observe(journey);
- return {measure,sync,get current(){return current}};
+ return {measure,sync,get current(){return current},get rendered(){return rendered}};
 })();
 function setFilmOffscreen(hide){
  if(offscreen===hide)return;
