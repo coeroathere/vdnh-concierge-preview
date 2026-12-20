@@ -42,6 +42,9 @@
 .moving .count{backdrop-filter:none}
 .gift-photo{transform-origin:65% 50%}
 .moving #questions{padding:0;display:block;overflow:clip;isolation:isolate}
+.moving.stepped #questions{overflow:hidden auto;overscroll-behavior-y:contain;background:radial-gradient(ellipse at 2% 20%,#fffaf1,#eee6d9 70%)}
+.moving.stepped #questions:before{display:none}
+.stepped header.solid{background:#1b2121}
 #questions:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 2% 20%,#fffaf1,#eee6d9 70%);z-index:-1}
 #questions:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:url(assets/filigree.svg?v=2#ink) repeat;background-size:154px auto;opacity:.28;mask-image:linear-gradient(100deg,black,transparent 48%)}
 .qa-flow{display:grid;grid-template-columns:40% 1fr;gap:6vw;align-content:center;position:relative}
@@ -50,6 +53,7 @@
 #questions summary{padding-block:clamp(15px,2.1svh,28px)}
 #questions details p{line-height:1.55}
 .moving #questions details[open] p .verse{animation:answer-in .52s both ease-out;animation-delay:calc(var(--line)*.063s)}
+.moving.stepped #questions details[open] p .verse{animation-duration:.2s;animation-delay:min(.06s,calc(var(--line)*.015s))}
 @keyframes answer-in{from{opacity:0;transform:translate3d(0,14px,0)}}
 .still .qa-flow{display:contents}
 .still #questions{position:relative;isolation:isolate}

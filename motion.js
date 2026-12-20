@@ -131,11 +131,12 @@ window.chapters=(()=>{
  const flow=$('.qa-flow'), gift=$('#gift'), faq=$('#questions'), night=$('#winter');
  const curtain=$('.interlude'), print=$('.tracery'), photo=$('.gift-photo');
  const rows=all('#faq details'), gifts=$('.gift-text'), title=$('.qa-title');
+ const read=3.64;
  const sat=n=>Math.min(1,Math.max(0,n)), mix=(t,a,b)=>smoothStep((t-a)/(b-a));
  let vh,extra,end,lead,over=0,locations=[],last=-1,winterDraw=()=>{};
 
  function target(name){
-   const at={gift:1.75,questions:3.64,night:lead, winter:lead+2.23,faqEnd:4.15+extra};
+   const at={gift:1.75,questions:read,night:lead, winter:lead+2.23,faqEnd:stepMode?read:4.15+extra};
    return routeStart()+routeTravel()+vh*at[name];
  }
  function layer(node,opacity,active){
@@ -145,7 +146,7 @@ window.chapters=(()=>{
  }
  function paint(t){
    last=t;
-   const enter=1.35, close=2.2, fall=4.26+extra;
+   const enter=1.35, close=2.2, fall=stepMode?read+.13:4.26+extra;
    const swap=t<close?0:t<fall?1:2;
    const u=sat((t-[0,close,fall][swap])/enter);
    const covering=mix(u,0,.46);
@@ -175,11 +176,13 @@ window.chapters=(()=>{
    }
    if(b>0){
      const y=Math.min(over,Math.max(0,(t-3.85)*vh));
-     flow.style.transform='translate3d(0,'+(-y)+'px,0)';
+     if(!stepMode)flow.style.transform='translate3d(0,'+(-y)+'px,0)';
+     else if(swap===1&&screen===1)faq.scrollTop=0;
      const leave=sat((t-fall+.13)/.69);
      lines.show(title,sat((t-2.94)/.69),leave,sat((t-2.94)/(fall+.56-2.94)));
      rows.forEach((row,i)=>{
-       const show=sat((t-2.97-i*.044)/.40)*sat((vh*1.03-locations[i]+y)/(.11*vh));
+       const show=stepMode?sat((t-2.93-i*.028)/.34):
+         sat((t-2.97-i*.044)/.40)*sat((vh*1.03-locations[i]+y)/(.11*vh));
        lines.show(row,show,leave);
        row.style.setProperty('--rule',show*(1-leave));
      });
@@ -188,24 +191,28 @@ window.chapters=(()=>{
  }
  function measure(){
    unit=journey.offsetHeight;vh=unit;
-   over=Math.max(0,flow.offsetHeight-vh);
+   over=stepMode?0:Math.max(0,flow.offsetHeight-vh);
    extra=over/vh;
    locations=rows.map(r=>r.offsetTop);
-   lead=6.01+extra;end=lead+2.3;
+   lead=stepMode?read+.13+1.4:6.01+extra;end=lead+2.3;
    timeline.measure(end);
  }
  function init(draw){
    if(reduced)return;
    winterDraw=draw;measure();
    timeline.sync();
-   new ResizeObserver(queueScrollRefresh).observe(flow);
+   if(!stepMode)new ResizeObserver(queueScrollRefresh).observe(flow);
    for(const row of rows)row.addEventListener('toggle',()=>{
      if(!row.open)return;
      const origin=scrollY;
      requestAnimationFrame(()=>{
        if(!row.open||Math.abs(scrollY-origin)>2)return;
-       measure();
+       if(!stepMode)measure();
        const rect=row.getBoundingClientRect(),needed=rect.bottom-story.stage.clientHeight*.92;
+       if(stepMode){
+         if(needed>0)faq.scrollBy(0,Math.min(needed,Math.max(0,rect.top-header.offsetHeight-12)));
+         return;
+       }
        if(needed>0)jump(Math.min(target('faqEnd'),Math.max(scrollY,routeStart()+routeTravel()+3.85*vh)+needed));
      });
    });
