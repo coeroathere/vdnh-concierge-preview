@@ -79,7 +79,7 @@ const story = (() => {
  function selectClips(p){
    for(const shot of Object.values(clips)){
      if(p>=shot.prefetch&&p<shot.to&&!shot.el.hasAttribute('src')){
-       shot.el.src='assets/'+shot.id+'.mp4?v=2';
+       shot.el.src='assets/'+shot.id+'.mp4?v=4';
      }
      const active=p>=shot.from&&p<shot.to;
      if(shot.active!==active){shot.active=active;playClip(shot)}

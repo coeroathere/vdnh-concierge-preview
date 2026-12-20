@@ -30,7 +30,7 @@ function movie(){
  if(video.dataset.layout===name)return;
  video.dataset.layout=name;
  const t=video.currentTime;
- video.src='assets/'+name+'.mp4?v=2';
+ video.src='assets/'+name+'.mp4?v=4';
  video.autoplay=!manualPause;
  video.addEventListener('loadedmetadata',()=>{if(t)video.currentTime=t;syncFilm()},{once:true});
 }
