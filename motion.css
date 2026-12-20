@@ -134,3 +134,14 @@ header:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-
 .return-page .gift-photo{--gift-blur:0!important;transform:scale(1.21)!important}
 .return-page #faq details{--rule:1!important}
 .return-page .hall-back{--hall-blur:.34!important;transform:scale(1.365)!important}
+
+/* Comparison links disable the lens effects separately from soft shadows. */
+.no-blur .hall-back:after,.no-blur .gift-photo:after,.no-blur .dusk:after{display:none}
+.no-blur.still .hall-back{filter:saturate(.72)}
+.no-blur .count,.no-blur #cookie,.no-blur .consent button,.no-blur dialog::backdrop{
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+.no-blur #cookie{background-color:rgba(31,35,34,.91)}
+.no-shadows *{text-shadow:none!important;box-shadow:none!important}
+.no-shadows .offer button,.no-shadows .offer .rim,.no-shadows .offer .rim-light,
+.no-shadows header:not(.solid) #burger i,.no-shadows header:not(.solid) .brand{filter:none!important}

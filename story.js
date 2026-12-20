@@ -162,7 +162,7 @@ const story = (() => {
      a.clearRect(0,0,matte.width,matte.height);
      a.save();a.translate(matte.width/2,matte.height/2);
      const edge=M.featherPx(f)*M.openingMaskFeather(f)*scale*aa;
-     a.filter='blur('+Math.min(isArrival?1.8:16,isArrival?edge*.52:edge)+'px)';
+     if(blurEnabled)a.filter='blur('+Math.min(isArrival?1.8:16,isArrival?edge*.52:edge)+'px)';
      a.scale(aa*radius,bb*radius);a.translate(-M.CXB,-M.CYB);a.fillStyle='white';a.fill(shape);a.restore();
      view(key,p,c);
      c.save();c.globalAlpha=alpha;c.globalCompositeOperation='destination-in';c.drawImage(matte,0,0,w,h);c.restore();
@@ -217,7 +217,7 @@ const story = (() => {
  function mapView(p,ctx){
    const move=mix(p,2.48,4.27),defocus=mix(p,3.32,4.12);
    ctx.save();
-   if(defocus>0)ctx.filter='blur('+(defocus*11)+'px)';
+   if(blurEnabled&&defocus>0)ctx.filter='blur('+(defocus*11)+'px)';
    picture('map',1.04+move*.57,.17+move*.61,.5,ctx);
    ctx.restore();
    ctx.fillStyle='rgba(25,21,17,'+(.38+.26*defocus)+')';ctx.fillRect(0,0,w,h);
@@ -245,7 +245,7 @@ const story = (() => {
      shade('#161611bc','#2718060d',false,rock);rock.restore();
    }
    const depth=mix(p,2.06,2.76);
-   stone.style.filter='saturate(1.15) contrast(1.045)'+(depth>.001?' blur('+(depth*19)+'px)':'');
+   stone.style.filter='saturate(1.15) contrast(1.045)'+(blurEnabled&&depth>.001?' blur('+(depth*19)+'px)':'');
  }
  // Silhouette measured in the 860 × 573 preview of 05 2.jpg. Reuse the
  // projected pixels over the heading, so both sides of the edge stay aligned.
@@ -319,14 +319,14 @@ const story = (() => {
    last=p;if(!w||reduced)return;lastPaint=performance.now();prepareImages(p);selectClips(p);
    const leave=mix(p,0,.15);
    display(hero,1-leave,-leave*14);
-   hero.style.filter=leave>0&&leave<1?'blur('+(leave*14)+'px)':'none';
+   hero.style.filter=blurEnabled&&leave>0&&leave<1?'blur('+(leave*14)+'px)':'none';
    display(deck,1-leave,-leave*28);
    video.style.transform='scale('+(1.002+.18*mix(p,0,.85))+')';
    stage.style.setProperty('--sky',1-mix(p,0,.53));
    video.style.visibility=p>=.85?'hidden':'visible';
    const tone=mix(p,1.88,2.1);
    const grade='saturate('+(1+.15*tone)+') contrast('+(1+.045*tone)+')';
-   canvas.style.filter=grade+(p>5.04?' blur('+(mix(p,5.04,5.5)*5)+'px)':'');
+   canvas.style.filter=grade+(blurEnabled&&p>5.04?' blur('+(mix(p,5.04,5.5)*5)+'px)':'');
    stone.style.zIndex='auto';
    const flight=p>=2.48&&p<3.36;
    stone.style.visibility=flight?'visible':'hidden';
@@ -346,7 +346,7 @@ const story = (() => {
      const size=Math.min(w*.16,h*.172), center=w/2;
      const out=mix(u,2.57,2.87),start=mix(u,1.7,2.14);
      const dx=w*(.25*(1-start)-.27*out+.035*(.5-time(u,1.7,2.87)));
-     c.shadowColor='#22160896';c.shadowBlur=15;
+     c.shadowColor='#22160896';c.shadowBlur=blurMode==='off'?0:15;
      c.font='400 '+size+'px Salon';const prefix=c.measureText('В ').width;
      c.font='italic 400 '+size+'px Salon';
      const x=center-(prefix+c.measureText('Вашем').width)/2+dx;
