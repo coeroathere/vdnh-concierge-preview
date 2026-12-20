@@ -26,12 +26,21 @@ const story = (() => {
      else invalidate();
    };
  }
+ function loadScene(key,image){
+   const portrait=phoneCrop.matches&&key!=='map'&&key!=='room';
+   image.src='assets/'+(portrait?'portrait/':'')+key+'.webp';
+   image.decode().catch(()=>{});
+ }
+ phoneCrop.addEventListener('change',()=>{
+   for(const [key,image] of Object.entries(images)){
+     if(image.hasAttribute('src')&&key!=='map'&&key!=='room')loadScene(key,image);
+   }
+ });
  function prepareImages(p){
    for(const [key,threshold] of imageThresholds){
      const image=images[key];
      if(p>=threshold&&!image.hasAttribute('src')){
-       image.src='assets/'+key+'.webp';
-       image.decode().catch(()=>{});
+       loadScene(key,image);
      }
    }
  }
@@ -232,12 +241,15 @@ const story = (() => {
    rock.save(); rock.translate(x,y); rock.scale(ratio,ratio);
    rock.globalAlpha=1-mix(p,2.44,2.86);
    const arch=new Path2D('M0 0 H860 V574 H0Z M377 512 V380 A48 47 0 0 1 473 380 V512Z');
+   // Keep the doorway and its mask in the original 860-unit coordinate space.
+   // The portrait asset contains the middle 1200 of the original 3000 pixels.
+   const inset=images.arch.naturalWidth===1200?258:0;
    if(p<1.78){
      rock.save();rock.globalAlpha=1-mix(p,1.49,1.78);
-     rock.drawImage(images.arch,0,0,860,574);rock.restore();
+     rock.drawImage(images.arch,inset,0,860-2*inset,574);rock.restore();
    }
    rock.clip(arch,'evenodd');
-   rock.drawImage(images.arch,0,0,860,574);
+   rock.drawImage(images.arch,inset,0,860-2*inset,574);
    rock.fillStyle='rgba(20,20,19,'+(.34*mix(p,1.49,1.83))+')';rock.fillRect(0,0,860,574);
    rock.restore();
    if(p<1.88){

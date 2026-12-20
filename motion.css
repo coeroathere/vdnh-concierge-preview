@@ -17,6 +17,13 @@
 #winter-view{filter:contrast(1.035) saturate(1.09)}
 #snow{position:fixed;inset:0;z-index:9;pointer-events:none;width:100%;height:100%;opacity:0}
 .dusk{background:linear-gradient(to bottom,#03122550,#0c10204d 40%,#070d187d),url(assets/fountain-night.webp) center 52%/cover}
+@media(max-width:640px) and (max-aspect-ratio:4/7){
+ .gift-photo{background-image:linear-gradient(0deg,#12110ef7,#18140fa8 57%,transparent),url(assets/portrait/cabin.webp)}
+ .moving .dusk{background-image:linear-gradient(to bottom,#03122550,#0c10204d 40%,#070d187d),url(assets/portrait/fountain-night.webp)}
+ html.still .dusk{background-image:url(assets/portrait/winter-2027.webp);background-position:66.5% 34%}
+ html.still .gate-copy{--scene:url(assets/portrait/arch.webp)}
+ html.still .guide-copy{--scene:url(assets/portrait/guide.webp)}
+}
 .december em,#questions em{color:var(--gold)}
 #questions em{color:#8e663b}
 .verse{display:block;position:relative}
