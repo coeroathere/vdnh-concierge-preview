@@ -5,7 +5,10 @@
 <title>ВДНХ Консьерж — персональные маршруты по Выставке</title>
 <meta name="description" content="Проведите день на ВДНХ с личным консьержем. Индивидуальные маршруты, персональный транспорт и бронирование для вас и ваших близких.">
 <meta name="theme-color" content="#181a19">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="assets/key.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/home-192.png">
 <script>
  const pageOptions=new URLSearchParams(location.search);
  const motionQuery=pageOptions.get('motion');
@@ -17,9 +20,9 @@
  document.documentElement.classList.add(stillMode?'still':'moving');
  if(!stillMode)document.documentElement.classList.add('preparing');
  </script>
-<link rel="stylesheet" href="style.css?v=20"><link rel="stylesheet" href="winter.css?v=20"><link rel="stylesheet" href="motion.css?v=20">
+<link rel="stylesheet" href="style.css?v=21"><link rel="stylesheet" href="winter.css?v=20"><link rel="stylesheet" href="motion.css?v=21">
 <script defer src="lib/gsap.min.js"></script>
-<script defer src="lib/portal-math.js"></script><script defer src="catalog.js"></script><script defer src="assets/intro/frames.js?v=9"></script><script defer src="story.js?v=20"></script><script defer src="return.js?v=8"></script><script defer src="app.js?v=20"></script><script defer src="motion.js?v=20"></script><script defer src="experience.js?v=20"></script>
+<script defer src="lib/portal-math.js"></script><script defer src="catalog.js"></script><script defer src="assets/intro/frames.js?v=9"></script><script defer src="story.js?v=20"></script><script defer src="return.js?v=8"></script><script defer src="app.js?v=21"></script><script defer src="motion.js?v=20"></script><script defer src="experience.js?v=20"></script>
 <script defer src="steps.js?v=18"></script>
 <script defer src="loading.js?v=3"></script>
 </head>

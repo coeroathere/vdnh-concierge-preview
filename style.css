@@ -7,6 +7,7 @@
 @supports (height:100svh){:root{--scene-height:100svh;--render-height:100lvh}}
 *{box-sizing:border-box}
 html.moving{overflow-anchor:none}
+html,body{overscroll-behavior-y:none}
 body{margin:0;color:var(--milk);background:var(--ink);font:400 15px/1.6 Text,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button,a{color:inherit;background:none;text-decoration:none;font:inherit;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button{line-height:1.3}

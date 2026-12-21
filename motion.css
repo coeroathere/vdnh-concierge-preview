@@ -26,9 +26,9 @@
 .verse em,.verse i{display:inline}
 .moving :is(#hero,.return-title) h1 em{display:inline}
 .moving :is(#hero,.return-title) h1 .verse{white-space:nowrap}
-.moving .cinema{position:sticky;top:0;height:var(--h);overflow:clip;isolation:isolate}
+.moving .cinema{position:sticky;top:0;height:var(--render-height);overflow:clip;isolation:isolate}
 .moving .journey{height:var(--scene-height)}
-.moving .stage{position:relative}
+.moving :is(.stage,.winter-stage){position:relative;height:var(--render-height)}
 .moving :is(#film,#world,#stone,#winter-view,.return-still canvas){bottom:auto;height:var(--render-height)}
 .moving :is(#hero,.return-title){top:calc(var(--scene-height)*.13);bottom:auto;height:calc(var(--scene-height)*.76)}
 .moving .deck{top:calc(var(--scene-height) - max(12svh,78px));bottom:auto;padding-bottom:0}
@@ -69,7 +69,6 @@
 .tracery{position:absolute;inset:-25%;background:url(assets/filigree.svg?v=2) repeat;background-size:clamp(102px,10.4vw,182px) auto;opacity:var(--pattern-ink,.5);mask-image:radial-gradient(ellipse,#000 17%,#0007 66%,transparent)}
 .interlude.paper{background:radial-gradient(ellipse at 48% 40%,#fff8e6,#dfd2b9 62%,#baaa8c)}
 .interlude.paper .tracery{background-image:url(assets/filigree.svg?v=2#ink)}
-.moving .winter-stage{position:relative}
 .moving .winter-copy{visibility:inherit}
 .moving .gift-text{width:min(100%,660px)}
 @media(max-width:640px){.gift-photo:before{content:'';position:absolute;inset:0;background:linear-gradient(#111c28af,transparent 30%)}}
@@ -192,6 +191,10 @@ header:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-
 .moving #questions .qa-title .eyebrow{margin-bottom:var(--label-gap)}
 .moving header.solid{background:#1b2121}
 @media(max-width:640px){
+ .moving #contacts{
+   min-height:var(--render-height);align-content:start;
+   padding-bottom:max(44px,calc(var(--render-height) - var(--scene-height) + 24px));
+ }
  :root{--scene-heading:clamp(25px,min(11.5vw,7.8svh),60px)}
  .moving :is(#hero,.return-title){top:calc(var(--scene-height)*.12);height:calc(var(--scene-height)*.79)}
  .moving .deck{top:calc(var(--scene-height) - max(11svh,78px))}

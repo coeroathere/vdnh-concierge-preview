@@ -297,18 +297,23 @@ const timeline=(()=>{
  }
  const plain=!stepMode&&pageOptions.get('return')==='plain';
  const rewind=plain?createPageReturn(draw):null;
- let frame=0,previous=0;
+ let frame=0,previous=0,touchAnchor=null;
  function tick(now){
    frame=0;
-   const goal=target(),delta=goal-current;
+   const goal=target();
+   if(touchAnchor!==null){
+     if(Math.abs(goal-touchAnchor)*unit<=1)return;
+     touchAnchor=null;
+   }
+   const delta=goal-current;
    if(!delta){previous=0;return}
-   // Like the original 0.36 s scrub, lose half the remaining distance every
-   // 36 ms. Never integrate velocity or queue old wheel/touch destinations.
+   // Follow the current native position with a short tail. Cap the distance
+   // behind it so a fast flick cannot queue an old transition.
    const dt=previous?Math.min(32,now-previous):16.67;
    const direct=stepMode||plain||document.body.classList.contains('touring')||Math.abs(delta)*unit<.6;
    const distance=Math.abs(delta);
-   const stride=Math.min(distance*(1-Math.pow(.5,dt/36)),.09+.09*distance);
-   const y=direct?goal:current+Math.sign(delta)*stride;
+   const lag=Math.min(distance*Math.pow(.5,dt/54),Math.min(64,unit*.09)/unit);
+   const y=direct?goal:goal-Math.sign(delta)*lag;
    const before=current;current=y;
    if(!rewind?.move(y,before))draw(y);
    previous=direct?0:now;
@@ -316,14 +321,14 @@ const timeline=(()=>{
  }
  function request(){if(!frame)frame=requestAnimationFrame(tick)}
  function sync(){
-   cancelAnimationFrame(frame);frame=previous=0;
+   cancelAnimationFrame(frame);frame=previous=0;touchAnchor=null;
    rewind?.clear();current=target();
    draw(current,true);
  }
  function measure(end,previousUnit=unit){
    const previousEnd=limit*previousUnit,y=scrollY;
    limit=story.finish+routeTravel()/unit+end;
-   $('main').style.height='calc(var(--h) + '+(limit*unit)+'px)';
+   $('main').style.height='calc(var(--render-height) + '+(limit*unit)+'px)';
    if(previousEnd>0&&previousUnit!==unit){
      const next=y<=previousEnd?y*unit/previousUnit:limit*unit+y-previousEnd;
      scrollTo({top:next,behavior:'instant'});
@@ -333,6 +338,16 @@ const timeline=(()=>{
    sync();
  }
  addEventListener('scroll',stepMode?()=>tick(performance.now()):request,{passive:true});
+ if(!stepMode&&!plain){
+   addEventListener('touchstart',event=>{
+     if(event.touches.length!==1||preparing()||event.target.closest?.('dialog'))return;
+     touchAnchor=target();
+     cancelAnimationFrame(frame);frame=previous=0;
+   },{passive:true});
+   for(const name of ['touchend','touchcancel'])addEventListener(name,()=>{
+     touchAnchor=null;
+   },{passive:true});
+ }
  new ResizeObserver(queueScrollRefresh).observe(journey);
  return {measure,sync,get current(){return current},get rendered(){return rendered}};
 })();
@@ -349,6 +364,33 @@ function track(){
 addEventListener('scroll',track,{passive:true});
 addEventListener('resize',()=>{track();if(reduced)carousel(position)});
 addEventListener(reduced?'load':'show-ready',()=>{track();if(location.hash&&location.hash!=='#tour')go(location.hash.substring(1))});
+
+// Some browsers keep a rubber-band gesture on the viewport. Only intercept
+// outward swipes that start at a document edge.
+addEventListener('touchstart',event=>{
+ if(event.touches.length!==1||event.target.closest?.('dialog'))return;
+ const faq=event.target.closest?.('#questions');
+ if(faq&&faq.scrollHeight>faq.clientHeight+1)return;
+ const root=document.scrollingElement;
+ const atStart=root.scrollTop<=0,atEnd=root.scrollHeight-root.clientHeight-root.scrollTop<=1;
+ if(!atStart&&!atEnd)return;
+ const {clientX,clientY}=event.touches[0];
+ function end(){
+   removeEventListener('touchmove',blockOutward);
+   removeEventListener('touchend',end);
+   removeEventListener('touchcancel',end);
+ }
+ function blockOutward(move){
+   if(move.touches.length!==1){end();return}
+   const touch=move.touches[0],dy=touch.clientY-clientY;
+   if(Math.abs(dy)<=Math.abs(touch.clientX-clientX))return;
+   if((dy>0&&atStart&&root.scrollTop<=0)||(dy<0&&atEnd&&root.scrollHeight-root.clientHeight-root.scrollTop<=1)){
+     if(move.cancelable)move.preventDefault();
+   }else end();
+ }
+ addEventListener('touchmove',blockOutward,{passive:false});
+ for(const name of ['touchend','touchcancel'])addEventListener(name,end,{passive:true});
+},{passive:true});
 
 
 let giftValue=data.gift.valuesRub[0],chosen;
