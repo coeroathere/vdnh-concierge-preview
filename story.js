@@ -29,7 +29,6 @@ const story = (() => {
  function loadScene(key,image){
    const portrait=phoneCrop.matches&&key!=='map'&&key!=='room';
    image.src='assets/'+(portrait?'portrait/':'')+key+'.webp';
-   image.decode().catch(()=>{});
  }
  phoneCrop.addEventListener('change',()=>{
    for(const [key,image] of Object.entries(images)){
@@ -100,7 +99,8 @@ const story = (() => {
  }
  function selectClips(p){
    for(const shot of Object.values(clips)){
-     if(p>=shot.prefetch&&p<shot.to&&!shot.el.hasAttribute('src')){
+   if(p>=shot.prefetch&&p<shot.to&&!shot.el.hasAttribute('src')&&
+       !document.documentElement.classList.contains('loading')){
        shot.el.src='assets/'+shot.id+'.mp4?v=4';
      }
      const active=p>=shot.from&&p<shot.to;
@@ -439,5 +439,14 @@ const story = (() => {
    }else if(key==='map')mapView(p,ctx);
    else view(key,p,ctx);
  }
- return {paint,still,enableClips,reduced,stage,frameAt,distance,finish,winterScene};
+ function preload(prepareVideo){
+   prepareImages(Infinity);
+   const sheets=panels.map((img,i)=>{
+     if(!img.hasAttribute('src'))img.src=plateURL(i);
+     return img.decode();
+   });
+   return Promise.all([...sheets,...Object.values(images).map(img=>img.decode()),
+     ...Object.values(clips).map(shot=>prepareVideo(shot.el,'assets/'+shot.id+'.mp4?v=4'))]);
+ }
+ return {paint,still,enableClips,reduced,stage,frameAt,distance,finish,winterScene,preload};
 })();

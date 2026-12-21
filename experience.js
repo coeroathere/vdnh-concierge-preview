@@ -132,7 +132,7 @@
  if(reduced)start.lastElementChild.textContent='Включить эффекты';
  start.onclick=tour;
  for(const type of ['wheel','touchstart','pointerdown','keydown'])addEventListener(type,cancel,{passive:true});
- if(location.hash==='#tour')addEventListener('load',()=>{
+ if(location.hash==='#tour')addEventListener('show-ready',()=>{
    try{history.replaceState(null,'',location.href.split('#')[0])}catch{}
    tour();
  },{once:true});
