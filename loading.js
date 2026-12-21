@@ -12,9 +12,13 @@ if(!reduced)(async()=>{
  content.forEach(node=>node.inert=true);
  screen.hidden=false;
 
+ // Mobile data saving can suppress loadeddata even for a downloaded clip.
+ // The poster covers decoding when this event isn't available.
  function waitForFrame(element,url){
    return new Promise((resolve,reject)=>{
+     let frameTimeout;
      function cleanup(){
+       clearTimeout(frameTimeout);
        element.removeEventListener('loadeddata',ready);
        element.removeEventListener('error',failed);
        signal.removeEventListener('abort',failed);
@@ -28,6 +32,7 @@ if(!reduced)(async()=>{
      element.preload='auto';
      element.autoplay=false;
      element.src=url;
+     frameTimeout=setTimeout(ready,750);
    });
  }
 
