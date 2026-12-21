@@ -23,20 +23,18 @@ const pad=n=>String(n).padStart(2,'0');
 const imageNames={znakomstvo:'sunset',opening_vdnkh:'cosmos',perfect_day:'twilight',family:'sofa',custom:'cabin',event:'terrace',winter:'poster'};
 const metadata={znakomstvo:'2,5 часа · 1 место',opening_vdnkh:'4 часа · 3 места',perfect_day:'7 часов · 5 мест',family:'От 2,5 часа · 4+',custom:'В вашем ритме',event:'Для вашей компании',winter:'28 ноября — 31 января'};
 function syncFilm(){
- const blocked=manualPause||document.hidden||document.documentElement.classList.contains('loading')||!!$('dialog[open]');
+ const blocked=manualPause||document.hidden||!!$('dialog[open]');
  story.enableClips(!blocked);
  if(blocked||offscreen)video.pause();
  else video.play().catch(()=>{});
 }
-const movieLayout=()=>matchMedia('(max-aspect-ratio: 4/5)').matches?'portrait':'wide';
-const movieURL=name=>'assets/'+name+'.mp4?v=4';
 function movie(){
- if(document.documentElement.classList.contains('loading'))return;
- const name=movieLayout();
+ const small=matchMedia('(max-aspect-ratio: 4/5)').matches;
+ const name=small?'portrait':'wide';
  if(video.dataset.layout===name)return;
  video.dataset.layout=name;
  const t=video.currentTime;
- video.src=movieURL(name);
+ video.src='assets/'+name+'.mp4?v=4';
  video.autoplay=!manualPause;
  video.addEventListener('loadedmetadata',()=>{if(t)video.currentTime=t;syncFilm()},{once:true});
 }
@@ -330,10 +328,7 @@ function track(){
 }
 addEventListener('scroll',track,{passive:true});
 addEventListener('resize',()=>{track();if(reduced)carousel(position)});
-addEventListener(reduced?'load':'show-ready',()=>{
- track();
- if(location.hash&&location.hash!=='#tour')go(location.hash.substring(1));
-});
+addEventListener('load',()=>{track();if(location.hash&&location.hash!=='#tour')go(location.hash.substring(1))});
 
 
 let giftValue=data.gift.valuesRub[0],chosen;

@@ -27,7 +27,6 @@
 .moving :is(#hero,.return-title) h1 em{display:inline}
 .moving :is(#hero,.return-title) h1 .verse{white-space:nowrap}
 .moving .cinema{position:sticky;top:0;height:var(--h);overflow:clip;isolation:isolate}
-.stepped .cinema{touch-action:pinch-zoom}
 .moving .journey{height:100vh;height:100svh}
 .moving .stage{position:relative}
 .moving #chapters{position:absolute;inset:0;pointer-events:none}
@@ -103,24 +102,10 @@
 @keyframes rise{from{transform:translateY(22px);opacity:0}}
 @keyframes route-in{from{transform:translateY(9px);opacity:0}}
 @keyframes popup{from{transform:scale(.84);opacity:0}to{transform:scale(1);opacity:1}}
-.moving .scene p,.moving .gift-text p{max-width:37ch}
-.moving .scene .eyebrow,.moving .gift-text .eyebrow{margin-bottom:clamp(20px,3.8svh,42px)}
-.moving .scene p,.moving .gift-text p{margin-top:clamp(20px,3.8svh,40px)}
-.moving .room-copy{top:59%}
-.moving .room-copy p{max-width:49ch}
-.moving .heading h2{margin-top:clamp(16px,2.7svh,32px)}
-.moving .winter-copy p{width:min(100%,40ch)}
-@media(max-width:640px) and (orientation:portrait){
- .moving .scene{left:6%;width:88%;top:67%}
- .moving .room-copy{top:65%}
- .moving .room-copy p{margin-inline:0}
- .moving .room-copy h2{font-size:min(12vw,7.5svh)}
- .moving .heading h2{font-size:10vw}
- .moving .winter-copy h2{margin:2.7svh 0 3svh}
-}
-@media(max-height:550px){
- .moving .scene .eyebrow,.moving .gift-text .eyebrow{margin-bottom:12px}
- .moving .scene p,.moving .gift-text p{margin-top:13px}
+@media(max-width:640px){
+ .heading h2{font-size:10vw}
+ .room-copy{top:64%}
+ .room-copy h2{font-size:min(12vw,7.5svh)}
 }
 @media(max-width:640px){.december h2{font-size:13vw}}
 

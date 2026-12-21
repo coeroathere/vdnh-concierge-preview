@@ -48,8 +48,7 @@ if(stepMode)window.sceneSteps=(()=>{
    });
  }
  function blocked(){
-   return document.documentElement.classList.contains('loading')||
-     !!document.querySelector('dialog[open]')||window.visualViewport?.scale>1.01;
+   return !!document.querySelector('dialog[open]')||window.visualViewport?.scale>1.01;
  }
  // Treat the decaying wheel events after a trackpad flick as the same gesture.
  let lastWheel=-Infinity,delta=0,consumed=false;
