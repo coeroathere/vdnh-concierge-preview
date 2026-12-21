@@ -307,13 +307,14 @@ const timeline=(()=>{
    }
    const delta=goal-current;
    if(!delta){previous=0;return}
-   // Follow the current native position with a short tail. Cap the distance
-   // behind it so a fast flick cannot queue an old transition.
+   // Keep the tail short on normal gestures and bound the stride on fast flicks.
+   // Every frame follows the latest native position, including after a reversal.
    const dt=previous?Math.min(32,now-previous):16.67;
    const direct=stepMode||plain||document.body.classList.contains('touring')||Math.abs(delta)*unit<.6;
    const distance=Math.abs(delta);
    const lag=Math.min(distance*Math.pow(.5,dt/54),Math.min(64,unit*.09)/unit);
-   const y=direct?goal:goal-Math.sign(delta)*lag;
+   const stride=Math.min(distance-lag,.09+.09*distance,.18);
+   const y=direct?goal:current+Math.sign(delta)*stride;
    const before=current;current=y;
    if(!rewind?.move(y,before))draw(y);
    previous=direct?0:now;
@@ -345,6 +346,7 @@ const timeline=(()=>{
      cancelAnimationFrame(frame);frame=previous=0;
    },{passive:true});
    for(const name of ['touchend','touchcancel'])addEventListener(name,()=>{
+     if(touchAnchor!==null)request();
      touchAnchor=null;
    },{passive:true});
  }
