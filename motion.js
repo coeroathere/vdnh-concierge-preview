@@ -10,7 +10,7 @@ window.lines=(()=>{
    else if(el.tagName==='H2'){
      rows=el.innerHTML.split('<br>');
      if(el.closest('.room-copy')&&innerWidth<=640)rows=['Время','<em>для себя</em>'];
-     if(el.closest('.winter-copy')&&matchMedia('(max-aspect-ratio:1/1),(max-height:550px) and (orientation:landscape)').matches)rows=[rows.join(' ')];
+     if(el.closest('.winter-copy')&&phoneCrop.matches)rows=[rows.join(' ')];
    }else{
      const text=el.textContent, node=el.firstChild, r=document.createRange();
      rows=[];
@@ -191,9 +191,10 @@ window.chapters=(()=>{
    if(d>0)winterDraw(sat((t-lead)/2.3),sat((t-fall-.68)/.72));
  }
  function measure(){
+   const previousUnit=unit;
    unit=journey.offsetHeight;vh=unit;
    lead=read+.24+1.4;
-   timeline.measure(lead+2.3);
+   timeline.measure(lead+2.3,previousUnit);
  }
  function init(draw){
    if(reduced)return;

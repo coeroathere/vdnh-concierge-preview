@@ -389,8 +389,8 @@ const story = (() => {
    document.querySelector('.progress div').style.transform='scaleX('+p/5.5+')';
  }
  function resize(){
-   const dpi=Math.min(devicePixelRatio,1.6,2000/Math.max(stage.clientWidth,stage.clientHeight));
-   const width=Math.round(stage.clientWidth*dpi),height=Math.round(stage.clientHeight*dpi);
+   const dpi=Math.min(devicePixelRatio,1.6,2000/Math.max(canvas.clientWidth,canvas.clientHeight));
+   const width=Math.round(canvas.clientWidth*dpi),height=Math.round(canvas.clientHeight*dpi);
    if(width===w&&height===h)return;
    w=canvas.width=width;h=canvas.height=height;
    stone.width=w;stone.height=h;matte.width=Math.ceil(w/4);matte.height=Math.ceil(h/4);
@@ -402,21 +402,16 @@ const story = (() => {
    const top=Math.floor(oy+k*Math.min(...introFrames.map(f=>f[5])))-1;
    lockup.width=Math.ceil(ox+k*Math.max(...introFrames.map(f=>f[4]+f[2])))+1-left;
    lockup.height=Math.ceil(oy+k*Math.max(...introFrames.map(f=>f[5]+f[3])))+1-top;
-   Object.assign(lockup.style,{left:left/w*100+'%',top:top/h*100+'%',
-     width:lockup.width/w*100+'%',height:lockup.height/h*100+'%'});
+   const cssScaleY=canvas.clientHeight/h;
+   Object.assign(lockup.style,{left:left/w*100+'%',top:top*cssScaleY+'px',
+     width:lockup.width/w*100+'%',height:lockup.height*cssScaleY+'px'});
    logo.setTransform(1,0,0,1,-left,-top);
    plate.width=w;plate.height=h;paint(last);
    window.chapters?.redraw?.();
  }
  if(!reduced){
    resize();
-   let timer,width=stage.clientWidth;
-   new ResizeObserver(()=>{
-     // CSS fills every toolbar frame. Reallocate the canvas buffers just once.
-     clearTimeout(timer);
-     if(width!==stage.clientWidth){width=stage.clientWidth;resize()}
-     else timer=setTimeout(resize,110);
-   }).observe(stage);
+   new ResizeObserver(resize).observe(canvas);
  }
  function winterScene(node,p){
    if(node.width!==w||node.height!==h){node.width=w;node.height=h}

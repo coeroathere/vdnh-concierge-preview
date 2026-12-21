@@ -11,9 +11,9 @@
 }
 .veil:before{content:'';position:absolute;inset:0;background:linear-gradient(#050f18cc,transparent 42%);opacity:var(--sky,1);will-change:opacity}
 #winter-view{filter:contrast(1.035) saturate(1.09)}
-#snow{position:fixed;inset:0;z-index:9;pointer-events:none;width:100%;height:100%;opacity:0}
+#snow{position:fixed;inset:0 0 auto;z-index:9;pointer-events:none;width:100%;height:var(--render-height);opacity:0}
 .dusk{background:linear-gradient(to bottom,#03122550,#0c10204d 40%,#070d187d),url(assets/fountain-night.webp) center 52%/cover}
-@media(max-width:640px) and (max-aspect-ratio:4/7){
+@media(max-width:640px){
  .gift-photo{background-image:linear-gradient(0deg,#12110ef7,#18140fa8 57%,transparent),url(assets/portrait/cabin.webp)}
  .moving .dusk{background-image:linear-gradient(to bottom,#03122550,#0c10204d 40%,#070d187d),url(assets/portrait/fountain-night.webp)}
  html.still .dusk{background-image:url(assets/portrait/winter-2027.webp);background-position:66.5% 34%}
@@ -27,8 +27,16 @@
 .moving :is(#hero,.return-title) h1 em{display:inline}
 .moving :is(#hero,.return-title) h1 .verse{white-space:nowrap}
 .moving .cinema{position:sticky;top:0;height:var(--h);overflow:clip;isolation:isolate}
-.moving .journey{height:100vh;height:100svh}
+.moving .journey{height:var(--scene-height)}
 .moving .stage{position:relative}
+.moving :is(#film,#world,#stone,#winter-view,.return-still canvas){bottom:auto;height:var(--render-height)}
+.moving :is(#hero,.return-title){top:calc(var(--scene-height)*.13);bottom:auto;height:calc(var(--scene-height)*.76)}
+.moving .deck{top:calc(var(--scene-height) - max(12svh,78px));bottom:auto;padding-bottom:0}
+.moving .scene{top:calc(var(--scene-height)*.5)}
+.moving .heading{top:calc(var(--scene-height)*.14)}
+.moving .gallery{height:var(--scene-height);bottom:auto}
+.moving .december,.moving .winter-copy{top:calc(var(--scene-height)*.5)}
+.moving #gift .gift-text{position:absolute;left:9%;top:calc(var(--scene-height)*.5);transform:translateY(-50%)}
 .moving #chapters{position:absolute;inset:0;pointer-events:none}
 .moving .chapter-stage{position:relative;isolation:isolate;height:100%;overflow:hidden}
 .moving #chapters .chapter-stage>section{position:absolute;inset:0;height:100%;width:100%;min-height:0;visibility:hidden;pointer-events:auto}
@@ -45,7 +53,6 @@
 #questions:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 2% 20%,#fffaf1,#eee6d9 70%);z-index:-1}
 #questions:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:url(assets/filigree.svg?v=2#ink) repeat;background-size:154px auto;opacity:.28;mask-image:linear-gradient(100deg,black,transparent 48%)}
 .qa-flow{display:grid;grid-template-columns:40% 1fr;gap:6vw;align-content:center;position:relative}
-.moving .qa-flow{min-height:100vh;min-height:100svh;padding:clamp(110px,13svh,156px) 9vw 10svh}
 #questions summary:after{top:50%;transform:translateY(-50%)}
 #questions summary{padding-block:clamp(15px,2.1svh,28px)}
 #questions details p{line-height:1.55}
@@ -66,12 +73,6 @@
 .moving .winter-copy{visibility:inherit}
 .moving .gift-text{width:min(100%,660px)}
 @media(max-width:640px){.gift-photo:before{content:'';position:absolute;inset:0;background:linear-gradient(#111c28af,transparent 30%)}}
-@media(max-width:950px){
- .qa-flow{grid-template-columns:1fr;gap:4svh}
- .moving .qa-flow{padding:100px 7vw 70px}
- #questions h2{line-height:.86}
- .qa-title .eyebrow{margin-bottom:20px}
-}
 @media(max-width:640px){
  .moving :is(#hero,.return-title) h1 .verse:nth-child(2){font-size:1.16em}
  .moving :is(#hero,.return-title) h1 em{font-size:1em}
@@ -79,13 +80,6 @@
  .offer{top:31%}
  .tracery{background-size:93px auto}
  #questions summary{font-size:15px}
-}
-@media(max-height:560px){
- .moving #gift{align-items:center}
- .gift-text h2{font-size:min(10svh,7vw)}
- .gift-text p,.values,.gift-text .eyebrow{margin-block:8px;font-size:12px}
- .gift-text .values button{height:30px}
- .gift-text .primary{min-height:36px;font-size:12px}
 }
 #snow{transition:opacity 1.8s ease-out}
 #snow.falling{opacity:.94}
@@ -144,37 +138,32 @@ header:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-
 .no-shadows header:not(.solid) #burger i,.no-shadows header:not(.solid) .brand{filter:none!important}
 
 /* A single FAQ stop. The open answer uses the space between the seven rows. */
-.moving .qa-flow{height:100%;min-height:0;align-content:stretch;align-items:center;padding:clamp(98px,14svh,155px) 7vw 5svh;grid-template-columns:37% 1fr}
+.moving .qa-flow{height:var(--scene-height);min-height:0;align-content:stretch;align-items:center;padding:clamp(90px,14svh,155px) 7vw 4svh;grid-template-columns:37% 1fr}
 .moving #faq{height:100%;max-height:730px;display:grid;grid-template-rows:repeat(7,1fr)}
 .moving #faq details{align-content:center}
 .moving #faq summary{font-size:clamp(14px,1.2vw,18px);line-height:1.25;padding:6px 26px 6px 0}
 .moving #faq details p{font-size:clamp(13px,1.05vw,16px);line-height:1.35;margin:0 0 7px}
 .moving #faq details[open] summary{color:#8e663b}
-@media(max-width:950px) and (min-height:551px){
- .moving .qa-flow{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:2svh;padding:clamp(94px,12svh,130px) 6vw max(3svh,env(safe-area-inset-bottom))}
- .moving #questions .eyebrow{margin-bottom:1.4svh}
-}
-@media(max-height:710px) and (max-width:950px){
- .moving #questions .eyebrow{display:none}
+@media(max-width:559px){
+ .moving .qa-flow{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:2svh;padding:clamp(86px,11svh,106px) 6vw max(3svh,14px)}
  .moving #questions h2 .verse{display:inline}
- .moving #faq summary{font-size:13px;padding-block:4px}
+ .moving #faq summary{font-size:clamp(13px,1.8svh,15px);padding-block:4px}
 }
-@media(max-height:550px){
- .moving .qa-flow{padding:73px 4vw 10px;grid-template-columns:36% 1fr;gap:4vw}
- .moving .qa-title{align-self:start;padding-top:1svh}
- .moving #questions .eyebrow{display:none}
+@media(min-width:560px) and (max-width:950px){
+ .moving .qa-flow{padding:clamp(95px,14svh,140px) 5vw 3svh;grid-template-columns:36% 1fr;gap:4vw}
+ .moving .qa-title{align-self:start}
+ .moving #faq summary{font-size:clamp(12px,3.3svh,16px);padding-block:2px}
  .moving #faq details{position:static;border-bottom:1px solid #88755452}
  .moving #faq details:after{display:none}
- .moving #faq summary{font-size:clamp(12px,3.3svh,15px);padding:2px 20px 2px 0}
- .moving #faq details p{position:absolute;left:4vw;top:calc(80px + 19svh);width:33vw;font-size:clamp(12px,3.3svh,15px);line-height:1.26}
+ .moving #faq details p{position:absolute;left:5vw;top:calc(clamp(95px,14svh,140px) + 32svh);width:32vw;font-size:clamp(12px,3.3svh,15px);line-height:1.26}
 }
 
 /* The route uses the same type scale and spacing on every scene. */
 :root{
- --scene-heading:clamp(36px,min(7.5vw,9svh),94px);
- --label-gap:clamp(18px,3.2svh,33px);
- --copy-gap:clamp(18px,3.3svh,35px);
- --action-gap:clamp(18px,3.6svh,40px);
+ --scene-heading:clamp(25px,min(7.5vw,9svh),94px);
+ --label-gap:clamp(11px,3.2svh,33px);
+ --copy-gap:clamp(12px,3.3svh,35px);
+ --action-gap:clamp(13px,3.6svh,40px);
 }
 .moving :is(.scene,.heading,.gift-text,.qa-title,.december,.winter-copy) h2{
  font-size:var(--scene-heading);line-height:.99;margin:0
@@ -184,38 +173,34 @@ header:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-
 }
 .moving :is(.scene,.gift-text,.winter-copy) p{
  width:min(100%,46ch);max-width:560px;margin-top:var(--copy-gap);margin-bottom:0;
- font-size:clamp(14px,1.12vw,18px);line-height:1.62
+ font-size:clamp(12px,min(2.6svh,max(14px,1.12vw)),18px);line-height:1.62
 }
 .moving .scene .line{margin-top:var(--action-gap)}
 .moving .gift-text .values{margin-block:var(--action-gap) 18px}
 .moving .winter-terms{margin-top:var(--action-gap)}
 .moving .winter-price{margin-bottom:var(--action-gap)}
 .moving .map-copy{
- top:50%;left:5%;width:90%;text-align:center;pointer-events:none;
+ top:calc(var(--scene-height)*.5);left:5%;width:90%;text-align:center;pointer-events:none;
  text-shadow:0 2px 10px #161913d9,0 6px 36px #161913bf
 }
 .moving .map-copy h2 em{color:#ffe2af}
 .still .map-copy{display:none}
-.moving .room-copy{top:59%}
+.moving .room-copy{top:calc(var(--scene-height)*.59)}
 .moving #questions .qa-flow{min-height:0}
 .moving #questions h2{font-size:var(--scene-heading);line-height:.99}
 .moving #questions{overflow:hidden auto}
 .moving #questions .qa-title .eyebrow{margin-bottom:var(--label-gap)}
 .moving header.solid{background:#1b2121}
-@media(max-width:950px) and (min-height:551px){
- .moving #questions .qa-flow{padding-top:clamp(87px,11svh,122px);gap:clamp(10px,1.8svh,17px)}
-}
-@media(max-width:640px) and (orientation:portrait){
- :root{--scene-heading:clamp(32px,min(11.5vw,7.8svh),60px)}
- .moving .scene{left:6%;width:88%;top:66%}
- .moving .room-copy{top:64%}
+@media(max-width:640px){
+ :root{--scene-heading:clamp(25px,min(11.5vw,7.8svh),60px)}
+ .moving :is(#hero,.return-title){top:calc(var(--scene-height)*.12);height:calc(var(--scene-height)*.79)}
+ .moving .deck{top:calc(var(--scene-height) - max(11svh,78px))}
+ .moving .scene{left:6%;width:88%;top:calc(var(--scene-height)*.66)}
+ .moving .room-copy{top:calc(var(--scene-height)*.64)}
  .moving .room-copy p{margin-inline:0}
- .moving .map-copy{top:50%}
- .moving .winter-copy{width:88%;left:6%}
-}
-@media(max-height:550px){
- :root{--scene-heading:clamp(25px,min(8.6svh,7vw),50px);--label-gap:11px;--copy-gap:13px;--action-gap:13px}
- .moving :is(.scene,.gift-text,.winter-copy) p{font-size:clamp(12px,3.2svh,14px)}
+ .moving .map-copy{top:calc(var(--scene-height)*.5)}
+ .moving .winter-copy{width:88%;left:6%;top:calc(var(--scene-height) - max(6svh,16px));bottom:auto;transform:translateY(-100%)}
+ .moving #gift .gift-text{left:7%;width:86%;top:calc(var(--scene-height) - max(9svh,20px));bottom:auto;transform:translateY(-100%)}
 }
 
 /* Hide the show until the selected media are available. */
@@ -240,6 +225,6 @@ header:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-
 .loader-brand img{width:158px;height:auto}
 #loader-status{font-size:clamp(13px,1.6vw,16px);letter-spacing:.08em}
 #loader-alternative{font-size:12px;color:#d4be9e;opacity:.8;border-bottom:1px solid #d4be9e77}
-@media(max-width:640px) and (max-aspect-ratio:4/7){
+@media(max-width:640px){
  #site-loader{background-image:radial-gradient(ellipse at 50% 34%,#141c20d7,#0d1013 83%),url(assets/portrait/spire.webp)}
 }

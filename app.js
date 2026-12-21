@@ -27,7 +27,7 @@ function syncFilm(){
  if(blocked||offscreen)video.pause();
  else video.play().catch(()=>{});
 }
-const movieLayout=()=>matchMedia('(max-aspect-ratio: 4/5)').matches?'portrait':'wide';
+const movieLayout=()=>phoneCrop.matches?'portrait':'wide';
 const movieURL=name=>'assets/'+name+'.mp4?v=5';
 function movie(){
  if(preparing())return;
@@ -48,7 +48,7 @@ function movie(){
  }
  video.addEventListener('timeupdate',opening);
  video.addEventListener('seeked',opening);
- movie();addEventListener('resize',movie);
+ movie();phoneCrop.addEventListener('change',movie);
 document.addEventListener('visibilitychange',syncFilm);
 $('#burger').onclick=()=>{menu.showModal();syncFilm()};
 const connect=$('#connect');
@@ -68,7 +68,7 @@ if(!reduced)for(const item of all('#faq details'))item.setAttribute('name','ques
 $('#max').href=data.contacts.max;
 $('#total').textContent=pad(offers.length);
 // Match --card in style.css. The full-screen gift photo keeps its own source.
-const cardSizes='(max-height:550px) and (orientation:landscape) 39svh, (max-width:640px) min(70vw,36svh), (max-width:950px) min(38vw,33svh), min(26vw,33svh,420px)';
+const cardSizes='(max-width:640px) min(70vw,36svh), (max-width:950px) min(38vw,33svh), min(26vw,33svh,420px)';
 const cardSources=name=>[420,600,780].map(w=>'assets/cards/'+name+'-'+w+'.webp '+w+'w').join(', ');
 const mediaAttr=preparing()?'data-':'';
 const drawCard=(o,i)=>`<article class="offer">
@@ -103,7 +103,7 @@ function carousel(pos){
  if(center!==active){active=center;$('#current').textContent=pad(center+1)}
  const mobile=innerWidth<740, narrow=innerWidth<960;
  const span=innerWidth*(mobile?.695:narrow?.364:.304);
- const step=(mobile?23:Math.min(19,28*innerHeight/innerWidth))*Math.PI/180;
+ const step=(mobile?23:Math.min(19,28*unit/innerWidth))*Math.PI/180;
  const radius=span/Math.sin(step);
  cards.forEach((card,i)=>{
   const d=gsap.utils.wrap(-count/2,count/2,i-position),n=Math.abs(d);
@@ -320,9 +320,14 @@ const timeline=(()=>{
    rewind?.clear();current=target();
    draw(current,true);
  }
- function measure(end){
+ function measure(end,previousUnit=unit){
+   const previousEnd=limit*previousUnit,y=scrollY;
    limit=story.finish+routeTravel()/unit+end;
    $('main').style.height='calc(var(--h) + '+(limit*unit)+'px)';
+   if(previousEnd>0&&previousUnit!==unit){
+     const next=y<=previousEnd?y*unit/previousUnit:limit*unit+y-previousEnd;
+     scrollTo({top:next,behavior:'instant'});
+   }
    window.sceneSteps?.reflow();
    if(rewind?.refresh())return;
    sync();

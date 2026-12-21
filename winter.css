@@ -65,7 +65,7 @@ body.touring #cookie{display:none!important}
 @media(min-width:641px) and (max-width:1010px){
  body.at-start:not(.touring) #cookie{bottom:max(12svh,78px)}
 }
-@media(max-aspect-ratio:1/1){
+@media(max-width:640px){
  .winter-stage:after{background:linear-gradient(180deg,#07192c54,transparent 23%,#040c1726 34%,#060f1bd6 61%,#030f1ef5)}
  .winter-copy{left:7%;width:86%;top:auto;bottom:max(6%,calc(env(safe-area-inset-bottom,0px) + 12px));transform:none}
  .winter-copy h2{font-size:min(12vw,8svh);margin:1.8svh 0;line-height:.96}
@@ -83,12 +83,7 @@ body.touring #cookie{display:none!important}
  #allow{padding:0 16px}
  body.at-start:not(.touring) #cookie{bottom:max(11svh,78px)}
 }
-@media(max-width:364px),(max-height:720px){
+@media(max-width:364px){
  #cookie{padding:10px;font-size:11px}
  .winter-copy .primary{min-height:45px}
-}
-@media(max-height:550px) and (orientation:landscape){
- .winter-copy{top:57%;width:57%}.winter-copy h2 br{display:none}.winter-copy h2 em:before{content:' '}
- .winter-copy h2{font-size:11svh}.winter-copy p{font-size:12px}.winter-price{font-size:26px}
- .winter-copy .eyebrow{display:none}.winter-terms{margin-top:6px}.winter-price{margin:6px 0 10px}
 }

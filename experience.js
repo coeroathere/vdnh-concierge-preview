@@ -48,13 +48,12 @@
  }
  if(!reduced){
    function sizeSnow(){
-     width=innerWidth;height=innerHeight;
+     width=snow.clientWidth;height=snow.clientHeight;
      const scale=Math.min(width<650?1:1.6,devicePixelRatio);
      snow.width=width*scale;snow.height=height*scale;ctx.setTransform(scale,0,0,scale,0,0);
    }
-   let timer;
    sizeSnow();
-   addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(sizeSnow,110)});
+   new ResizeObserver(sizeSnow).observe(snow);
    document.addEventListener('visibilitychange',resume);
    chapters.init(season);
    addEventListener('load',()=>chapters.redraw());
