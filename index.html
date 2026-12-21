@@ -20,21 +20,21 @@
  document.documentElement.classList.add(stillMode?'still':'moving');
  if(!stillMode)document.documentElement.classList.add('preparing');
  </script>
-<link rel="stylesheet" href="style.css?v=21"><link rel="stylesheet" href="winter.css?v=20"><link rel="stylesheet" href="motion.css?v=21">
+<link rel="stylesheet" href="style.css?v=21"><link rel="stylesheet" href="winter.css?v=20"><link rel="stylesheet" href="motion.css?v=22">
 <script defer src="lib/gsap.min.js"></script>
 <script defer src="lib/portal-math.js"></script><script defer src="catalog.js"></script><script defer src="assets/intro/frames.js?v=9"></script><script defer src="story.js?v=20"></script><script defer src="return.js?v=8"></script><script defer src="app.js?v=22"></script><script defer src="motion.js?v=20"></script><script defer src="experience.js?v=20"></script>
 <script defer src="steps.js?v=18"></script>
-<script defer src="loading.js?v=3"></script>
+<script defer src="loading.js?v=4"></script>
 </head>
 <body>
 <div id="site-loader">
  <div class="loader-brand">
   <svg class="loader-keyhole" viewBox="0 0 84 124" width="70" height="103" fill="none" aria-hidden="true">
-   <path pathLength="100" d="M66 51A32 32 0 1 0 18 51L8 113Q7 118 12 118H72Q77 118 76 113Z"/>
-   <path class="loader-trace" pathLength="100" d="M66 51A32 32 0 1 0 18 51L8 113Q7 118 12 118H72Q77 118 76 113Z"/>
+   <path pathLength="100" d="M18 51A32 32 0 1 1 66 51L76 113Q77 118 72 118H12Q7 118 8 113Z"/>
+   <path class="loader-trace" pathLength="100" d="M18 51A32 32 0 1 1 66 51L76 113Q77 118 72 118H12Q7 118 8 113Z"/>
   </svg>
   <img src="assets/key.svg" width="158" alt="ВДНХ Консьерж">
-  <p id="loader-status" role="status">Готовим прогулку</p>
+  <p id="loader-status" role="status">Ваш маршрут начинается здесь</p>
   <a id="loader-alternative" href="?motion=off">Открыть текстовую версию</a>
  </div>
 </div>

@@ -51,7 +51,6 @@ if(preparing())(async()=>{
  }
  async function prepare(){
    await Promise.all([document.fonts.ready,decode(video.poster)]);
-   status.textContent='Загружаем вступление';
    let layout;
    do{
      layout=movieLayout();
@@ -60,13 +59,11 @@ if(preparing())(async()=>{
    }while(layout!==movieLayout());
    video.dataset.layout=layout;
 
-   status.textContent='Готовим переходы';
    await story.prepareLogoSheets();
    await story.prepareClips(loadVideo);
    await story.prepareSceneImages();
    story.warmMap();
 
-   status.textContent='Готовим маршруты';
    const portrait=phoneCrop.matches?'portrait/':'';
    await Promise.all([decode('assets/'+portrait+'cabin.webp'),decode('assets/'+portrait+'fountain-night.webp'),
      decode('assets/rim.webp'),loadCardMedia()]);

@@ -225,7 +225,11 @@ header:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-
 .loader-keyhole .loader-trace{color:#ffe1a6;opacity:1;stroke-width:2;stroke-linecap:round;stroke-dasharray:29 71}
 .preparing .loader-trace{animation:loader-trace 2.8s linear infinite}
 @keyframes loader-trace{to{stroke-dashoffset:-100}}
-.loader-brand img{width:158px;height:auto}
+.loader-brand img{width:158px;height:auto;animation:loader-logo 1.65s cubic-bezier(.22,.6,.35,1) both}
+@keyframes loader-logo{
+ from{opacity:.42;filter:brightness(.44) sepia(.26) saturate(1.25) hue-rotate(168deg)}
+ to{opacity:1;filter:brightness(1) sepia(0) saturate(1.25) hue-rotate(168deg)}
+}
 #loader-status{font-size:clamp(13px,1.6vw,16px);letter-spacing:.08em}
 #loader-alternative{font-size:12px;color:#d4be9e;opacity:.8;border-bottom:1px solid #d4be9e77}
 @media(max-width:640px){
