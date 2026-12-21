@@ -125,8 +125,7 @@
    slide(routeStart()+routeTravel(),2.6);
    slide(chapters.target('gift'),4.6,'sine.inOut');
    slide(chapters.target('questions'),4.6,'sine.inOut');
-   if(stepMode)trip.to($('#questions'),{scrollTop:()=>$('#questions').scrollHeight-$('#questions').clientHeight,duration:2.1,ease:'power1.inOut'});
-   else slide(chapters.target('faqEnd'),2.1,'power1.inOut');
+   slide(chapters.target('faqEnd'),2.1,'power1.inOut');
    slide(chapters.target('night'),4.9,'sine.inOut');
    slide(chapters.target('winter'),5.6,'sine.inOut');
  }

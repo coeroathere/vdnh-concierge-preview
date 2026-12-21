@@ -177,7 +177,6 @@ window.chapters=(()=>{
    if(b>0){
      const y=Math.min(over,Math.max(0,(t-3.85)*vh));
      if(!stepMode)flow.style.transform='translate3d(0,'+(-y)+'px,0)';
-     else if(swap===1&&screen===1)faq.scrollTop=0;
      const leave=sat((t-fall+.13)/.69);
      lines.show(title,sat((t-2.94)/.69),leave,sat((t-2.94)/(fall+.56-2.94)));
      rows.forEach((row,i)=>{
@@ -201,18 +200,15 @@ window.chapters=(()=>{
    if(reduced)return;
    winterDraw=draw;measure();
    timeline.sync();
-   if(!stepMode)new ResizeObserver(queueScrollRefresh).observe(flow);
+   if(stepMode)return;
+   new ResizeObserver(queueScrollRefresh).observe(flow);
    for(const row of rows)row.addEventListener('toggle',()=>{
      if(!row.open)return;
      const origin=scrollY;
      requestAnimationFrame(()=>{
        if(!row.open||Math.abs(scrollY-origin)>2)return;
-       if(!stepMode)measure();
+       measure();
        const rect=row.getBoundingClientRect(),needed=rect.bottom-story.stage.clientHeight*.92;
-       if(stepMode){
-         if(needed>0)faq.scrollBy(0,Math.min(needed,Math.max(0,rect.top-header.offsetHeight-12)));
-         return;
-       }
        if(needed>0)jump(Math.min(target('faqEnd'),Math.max(scrollY,routeStart()+routeTravel()+3.85*vh)+needed));
      });
    });

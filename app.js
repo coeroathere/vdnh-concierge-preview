@@ -1,6 +1,9 @@
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const {reduced}=story;
-const stepMode=!reduced&&pageOptions.get('scroll')==='step';
+const scrollMode=pageOptions.get('scroll');
+const stepMode=!reduced&&(scrollMode==='step'||
+ (scrollMode===null&&!pageOptions.has('return')&&matchMedia('(hover: none) and (pointer: coarse)').matches));
+if(stepMode)document.documentElement.classList.add('stepped');
 // Embedded mask also works when opening index.html directly from disk.
 const silhouette='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 317.01 438.19"><path d="'+data.rim[0]+'"/></svg>';
 document.documentElement.style.setProperty('--ticket','url("data:image/svg+xml,'+encodeURIComponent(silhouette)+'")');
@@ -58,6 +61,7 @@ for(const d of [menu,book,connect]){
  d.addEventListener('close',syncFilm);
 }
 $('#faq').innerHTML=data.faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
+if(stepMode)for(const item of all('#faq details'))item.setAttribute('name','questions');
 $('#max').href=data.contacts.max;
 $('#total').textContent=pad(offers.length);
 // Match --card in style.css. The full-screen gift photo keeps its own source.
