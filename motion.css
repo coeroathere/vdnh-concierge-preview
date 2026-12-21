@@ -232,7 +232,7 @@ header:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-
 .preparing #site-loader{opacity:1;visibility:visible;pointer-events:auto;transition:none;touch-action:none}
 .still #site-loader{display:none}
 .loader-brand{display:grid;justify-items:center;gap:22px;padding:24px}
-.loader-keyhole{color:#b79a71;overflow:visible}
+.loader-keyhole{width:49px;height:72px;color:#b79a71;overflow:visible}
 .loader-keyhole path{fill:none;stroke:currentColor;stroke-width:1.15;opacity:.34}
 .loader-keyhole .loader-trace{color:#ffe1a6;opacity:1;stroke-width:2;stroke-linecap:round;stroke-dasharray:29 71}
 .preparing .loader-trace{animation:loader-trace 2.8s linear infinite}
