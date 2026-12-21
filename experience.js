@@ -18,6 +18,7 @@
  let snowing=false,lastTime=0,raf=0,time=0,width,height,progress=-1;
  function fall(now){
    raf=0;if(!snowing||document.hidden||reduced)return;
+   if(width<650&&now-lastTime<29){raf=requestAnimationFrame(fall);return}
    time+=Math.min(.045,(now-lastTime)/1000);lastTime=now;
    ctx.clearRect(0,0,width,height);
    for(const f of flakes){
@@ -48,7 +49,7 @@
  if(!reduced){
    function sizeSnow(){
      width=innerWidth;height=innerHeight;
-     const scale=Math.min(1.6,devicePixelRatio);
+     const scale=Math.min(width<650?1:1.6,devicePixelRatio);
      snow.width=width*scale;snow.height=height*scale;ctx.setTransform(scale,0,0,scale,0,0);
    }
    let timer;
@@ -132,7 +133,7 @@
  if(reduced)start.lastElementChild.textContent='Включить эффекты';
  start.onclick=tour;
  for(const type of ['wheel','touchstart','pointerdown','keydown'])addEventListener(type,cancel,{passive:true});
- if(location.hash==='#tour')addEventListener('load',()=>{
+ if(location.hash==='#tour')addEventListener('show-ready',()=>{
    try{history.replaceState(null,'',location.href.split('#')[0])}catch{}
    tour();
  },{once:true});

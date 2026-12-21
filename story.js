@@ -13,6 +13,13 @@ const story = (() => {
  const smooth=t=>t*t*(3-2*t);
  const mix=(p,a,b)=>smooth(time(p,a,b));
  const shape=new Path2D(M.KEYHOLE_PATH);
+ // Keep the original particle order. Skip particles outside this frame's time range.
+ const dustByFrame=Array.from({length:176},()=>[]);
+ if(!reduced)for(const mote of M.SPECKS){
+   for(let frame=Math.max(0,Math.floor(mote.birth));frame<=Math.min(175,Math.floor(mote.birth+mote.life));frame++){
+     dustByFrame[frame].push(mote);
+   }
+ }
  const lengthPath=document.createElementNS('http://www.w3.org/2000/svg','path');
  lengthPath.setAttribute('d',M.KEYHOLE_PATH);
  const perimeter=lengthPath.getTotalLength();
@@ -28,7 +35,7 @@ const story = (() => {
  }
  function loadScene(key,image){
    const portrait=phoneCrop.matches&&key!=='map'&&key!=='room';
-   image.src='assets/'+(portrait?'portrait/':'')+key+'.webp';
+   image.src='assets/'+(portrait?'portrait/':'')+(key==='map'?'map-light':key)+'.webp';
    image.decode().catch(()=>{});
  }
  phoneCrop.addEventListener('change',()=>{
@@ -201,7 +208,7 @@ const story = (() => {
      c.restore();
    }
    const fade=M.stackFade(f);
-   for (const m of M.SPECKS){
+   for(const m of dustByFrame[Math.floor(f)]){
      if(f<m.birth||f>m.birth+m.life)continue;
      const pt=M.dustAt(m,f);
      if(pt.a<.01||pt.reach>2600)continue;
@@ -226,10 +233,13 @@ const story = (() => {
  function mapView(p,ctx){
    const move=mix(p,2.48,4.27),defocus=mix(p,3.32,4.12);
    ctx.save();
-   if(blurEnabled&&defocus>0)ctx.filter='blur('+(defocus*11)+'px)';
-   picture('map',1.04+move*.57,.17+move*.61,.5,ctx);
+   if(blurEnabled&&defocus>0)ctx.filter='blur('+(defocus*4)+'px)';
+   picture('map',1.02+move*.09,.40+move*.05,.5,ctx);
    ctx.restore();
-   ctx.fillStyle='rgba(25,21,17,'+(.38+.26*defocus)+')';ctx.fillRect(0,0,w,h);
+   ctx.fillStyle='rgba(22,25,25,'+(.03+.14*defocus)+')';ctx.fillRect(0,0,w,h);
+   const top=ctx.createLinearGradient(0,0,0,h*.22);
+   top.addColorStop(0,'#1c292a62');top.addColorStop(1,'#1c292a00');
+   ctx.fillStyle=top;ctx.fillRect(0,0,w,h*.22);
  }
  // Opening of the inner arch in IMG_5268, measured against an 860 × 574 preview.
  const opening=new Path2D('M377 512 V380 A48 47 0 0 1 473 380 V512Z');
@@ -284,6 +294,11 @@ const story = (() => {
    el.style.opacity=opacity;
    el.style.transform='translate3d('+x+'%, '+y+'%, 0) scale('+size+')';
  }
+ function showCaption(el,p,enterFrom,enterTo,exitFrom,exitTo){
+   const active=p>=enterFrom&&p<exitTo;
+   display(el,active?1:0,-50);
+   if(active)window.lines?.show(el,time(p,enterFrom,enterTo),time(p,exitFrom,exitTo),time(p,enterFrom,exitTo));
+ }
  // The chapter order and scroll distance share one timeline on all viewports.
  const keys=[[0,0],[.12,.28],[.54,1.52],[.79,2.14],[1.04,2.48],[1.18,2.81],[1.62,3.52],[1.88,3.93],[2.12,4.27],[2.48,4.78],[3.04,5.64],[3.36,6.21],[3.84,6.97],[4.4,7.58],[4.95,8.35],[5.5,9]];
  function interpolate(value,i){
@@ -303,7 +318,6 @@ const story = (() => {
    const img=new Image();
    img.decoding='async';
    img.onload=()=>{if(last>0&&last<1.1)invalidate()};
-   if(i===0){img.src=plateURL(0);img.decode().catch(()=>{})}
    return img;
  });
  function firstReveal(p){
@@ -334,7 +348,8 @@ const story = (() => {
    if(pending){cancelAnimationFrame(pending);pending=0}
    last=p;if(!w||reduced)return;lastPaint=performance.now();prepareImages(p);selectClips(p);
    const leave=mix(p,0,.15);
-   display(hero,1-leave,-leave*14);
+   display(hero,leave<1?1:0);
+   if(leave<1)window.lines?.show(hero,1,leave,.5);
    display(deck,1-leave,-leave*28);
    video.style.transform='scale('+(1.002+.18*mix(p,0,.85))+')';
    veil.style.setProperty('--sky',1-mix(p,0,.53));
@@ -356,20 +371,7 @@ const story = (() => {
    }else if(flight){
      const u=1.49+(p-2.48)*1.4/.88;
      mapView(p,c);
-     // Keep the title in the opening, behind the masonry.
-     c.save();
-     const size=Math.min(w*.16,h*.172), center=w/2;
-     const out=mix(u,2.57,2.87),start=mix(u,1.7,2.14);
-     const dx=w*(.25*(1-start)-.27*out+.035*(.5-time(u,1.7,2.87)));
-     c.shadowColor='#22160896';c.shadowBlur=blurMode==='off'?0:15;
-     c.font='400 '+size+'px Salon';const prefix=c.measureText('В ').width;
-     c.font='italic 400 '+size+'px Salon';
-     const x=center-(prefix+c.measureText('Вашем').width)/2+dx;
-     c.globalAlpha=start*(1-out);c.fillStyle='#ffda9d';
-     c.fillText('Вашем',x+prefix,h*.51);
-     c.font='400 '+size+'px Salon';c.fillStyle='#fff9eb';c.fillText('В ',x,h*.51);
-     c.textAlign='center';
-     c.fillText('ритме',center-dx,h*.51+size*.87);c.restore();
+     stone.style.zIndex=1;
      archFlight(u);
    }else{
      portal(time(p,3.42,4.90),'room',p);
@@ -378,16 +380,11 @@ const story = (() => {
        c.save();c.globalCompositeOperation='destination-over';c.drawImage(stone,0,0,w,h);c.restore();
      }
    }
-   const guide=mix(p,1.24,1.52),gate=mix(p,2,2.27),room=mix(p,4.38,4.85);
-   display(captions[0],Math.min(1,guide*6)*(1-mix(p,1.84,2.04)),-50);
-   display(captions[1],Math.min(1,gate*6)*(1-mix(p,2.53,2.8)),-50);
+   showCaption(captions[0],p,1.24,1.64,1.80,2.06);
+   showCaption(captions[1],p,2.00,2.37,2.49,2.78);
    loungeEntrance(p);
-   display(captions[2],Math.min(1,room*5)*(1-mix(p,5.05,5.42)),-50);
-   if(window.lines){
-     lines.show(captions[0],guide,mix(p,1.78,1.98),time(p,1.24,1.98));
-     lines.show(captions[1],gate,mix(p,2.49,2.75),time(p,2,2.75));
-     lines.show(captions[2],room,mix(p,5.03,5.43),time(p,4.38,5.43));
-   }
+   showCaption(captions[2],p,4.38,4.89,5.03,5.43);
+   showCaption(captions[3],p,2.82,3.10,3.19,3.65);
    document.querySelector('.progress').style.opacity=1-mix(p,5,5.4);
    document.querySelector('.progress div').style.transform='scaleX('+p/5.5+')';
  }
@@ -439,5 +436,33 @@ const story = (() => {
    }else if(key==='map')mapView(p,ctx);
    else view(key,p,ctx);
  }
- return {paint,still,enableClips,reduced,stage,frameAt,distance,finish,winterScene};
+ function prepareSceneImages(){
+   prepareImages(Infinity);
+   return Promise.all(Object.values(images).map(async img=>{
+     let url;
+     do{
+       url=img.src;
+       try{await img.decode()}catch(error){if(img.src===url)throw error}
+     }while(img.src!==url);
+   }));
+ }
+ function prepareLogoSheets(){
+   return Promise.all(panels.map((img,i)=>{
+     if(!img.hasAttribute('src'))img.src=plateURL(i);
+     return img.decode();
+   }));
+ }
+ async function prepareClips(loadVideo){
+   for(const shot of Object.values(clips)){
+     await loadVideo(shot.el,'assets/'+shot.id+'.mp4?v=4');
+   }
+ }
+ function warmMap(){
+   if(!w||!images.map.naturalWidth)return;
+   mapView(2.49,c);
+   if(location.protocol!=='file:')c.getImageData(Math.floor(w/2),Math.floor(h/2),1,1);
+   paint(last);
+ }
+ return {paint,still,enableClips,reduced,stage,frameAt,distance,finish,winterScene,
+   prepareSceneImages,prepareLogoSheets,prepareClips,warmMap};
 })();

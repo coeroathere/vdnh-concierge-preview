@@ -1,9 +1,8 @@
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const {reduced}=story;
-const scrollMode=pageOptions.get('scroll');
-const stepMode=!reduced&&(scrollMode==='step'||
- (scrollMode===null&&!pageOptions.has('return')&&matchMedia('(hover: none) and (pointer: coarse)').matches));
+const stepMode=!reduced&&pageOptions.get('scroll')==='step';
 if(stepMode)document.documentElement.classList.add('stepped');
+const preparing=()=>document.documentElement.classList.contains('preparing');
 // Embedded mask also works when opening index.html directly from disk.
 const silhouette='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 317.01 438.19"><path d="'+data.rim[0]+'"/></svg>';
 document.documentElement.style.setProperty('--ticket','url("data:image/svg+xml,'+encodeURIComponent(silhouette)+'")');
@@ -23,18 +22,22 @@ const pad=n=>String(n).padStart(2,'0');
 const imageNames={znakomstvo:'sunset',opening_vdnkh:'cosmos',perfect_day:'twilight',family:'sofa',custom:'cabin',event:'terrace',winter:'poster'};
 const metadata={znakomstvo:'2,5 часа · 1 место',opening_vdnkh:'4 часа · 3 места',perfect_day:'7 часов · 5 мест',family:'От 2,5 часа · 4+',custom:'В вашем ритме',event:'Для вашей компании',winter:'28 ноября — 31 января'};
 function syncFilm(){
- const blocked=manualPause||document.hidden||!!$('dialog[open]');
+ const blocked=manualPause||document.hidden||preparing()||!!$('dialog[open]');
  story.enableClips(!blocked);
  if(blocked||offscreen)video.pause();
  else video.play().catch(()=>{});
 }
+const movieLayout=()=>matchMedia('(max-aspect-ratio: 4/5)').matches?'portrait':'wide';
+const movieURL=name=>'assets/'+name+'.mp4?v=5';
 function movie(){
- const small=matchMedia('(max-aspect-ratio: 4/5)').matches;
- const name=small?'portrait':'wide';
+ if(preparing())return;
+ const name=movieLayout();
  if(video.dataset.layout===name)return;
  video.dataset.layout=name;
  const t=video.currentTime;
- video.src='assets/'+name+'.mp4?v=4';
+ const previousSource=video.getAttribute('src');
+ video.src=movieURL(name);
+ if(previousSource?.startsWith('blob:'))URL.revokeObjectURL(previousSource);
  video.autoplay=!manualPause;
  video.addEventListener('loadedmetadata',()=>{if(t)video.currentTime=t;syncFilm()},{once:true});
 }
@@ -61,22 +64,36 @@ for(const d of [menu,book,connect]){
  d.addEventListener('close',syncFilm);
 }
 $('#faq').innerHTML=data.faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
-if(stepMode)for(const item of all('#faq details'))item.setAttribute('name','questions');
+if(!reduced)for(const item of all('#faq details'))item.setAttribute('name','questions');
 $('#max').href=data.contacts.max;
 $('#total').textContent=pad(offers.length);
 // Match --card in style.css. The full-screen gift photo keeps its own source.
 const cardSizes='(max-height:550px) and (orientation:landscape) 39svh, (max-width:640px) min(70vw,36svh), (max-width:950px) min(38vw,33svh), min(26vw,33svh,420px)';
 const cardSources=name=>[420,600,780].map(w=>'assets/cards/'+name+'-'+w+'.webp '+w+'w').join(', ');
+const mediaAttr=preparing()?'data-':'';
 const drawCard=(o,i)=>`<article class="offer">
-<img class="plinth" src="assets/column.webp" loading="lazy" decoding="async" alt="">
+<img class="plinth" ${mediaAttr}src="assets/column.webp" loading="lazy" decoding="async" alt="">
 <button data-index="${i}" aria-label="${o.name}, ${metadata[o.id]}, ${o.fromRubPerGuest?'от '+money(o.fromRubPerGuest)+' за гостя':'по запросу'}">
-<div class="card-bg"><img sizes="${cardSizes}" srcset="${cardSources(imageNames[o.id])}" src="assets/cards/${imageNames[o.id]}-600.webp" loading="lazy" decoding="async" alt=""></div>
+<div class="card-bg"><img sizes="${cardSizes}" ${mediaAttr}srcset="${cardSources(imageNames[o.id])}" ${mediaAttr}src="assets/cards/${imageNames[o.id]}-600.webp" loading="lazy" decoding="async" alt=""></div>
 <svg class="star"><use href="#star"/></svg>
 <span class="title">${o.name}</span><span class="meta">${metadata[o.id]}</span>
 <span class="price">${o.fromRubPerGuest?'от '+money(o.fromRubPerGuest):'По запросу'}</span><span class="detail">Подробнее</span>
 </button></article>`;
 $('#tariffs').innerHTML=offers.map(drawCard).join('');
 const cards=all('.offer'),count=cards.length;
+const cardFaces=cards.map(card=>card.querySelector('button'));
+const cardLabels=cards.map(card=>[...card.querySelectorAll('.star,.title,.meta,.price,.detail')]);
+const cardImages=[...gallery.querySelectorAll('img')];
+function loadCardMedia(){
+ for(const img of cardImages){
+   img.loading='eager';
+   if(img.dataset.srcset)img.srcset=img.dataset.srcset;
+   if(img.dataset.src)img.src=img.dataset.src;
+   delete img.dataset.srcset;
+   delete img.dataset.src;
+ }
+ return Promise.all(cardImages.map(img=>img.decode()));
+}
 let position=0,active=-1;
 const slider={unfold:reduced?1:0};
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
@@ -96,7 +113,7 @@ function carousel(pos){
   const side=d<0?1:-1;
   const turn=Math.min(1,n/1.45);
   const yaw=side*90*(1-(1-turn)*slider.unfold);
-  const face=card.querySelector('button');
+  const face=cardFaces[i];
   face.style.transform='perspective(1100px) rotateY('+yaw+'deg)';
   card.style.transform='translate3d(calc(-50% + '+(Math.sin(theta)*radius)+'px),'+
     (radius*(1-Math.cos(theta)))+'px,0) rotateZ('+theta+'rad) scale('+scale+')';
@@ -122,7 +139,7 @@ let scrollRefreshTimer;
 function queueScrollRefresh(){
  if(reduced)return;
  clearTimeout(scrollRefreshTimer);
- scrollRefreshTimer=setTimeout(()=>window.chapters?.measure(),80);
+ scrollRefreshTimer=setTimeout(()=>window.chapters?.measure?.(),80);
 }
 function jump(y,instant=false){
  window.sceneSteps?.cancel();
@@ -260,9 +277,7 @@ const timeline=(()=>{
    const r=y-story.finish, travel=routeTravel()/unit;
    if(!warmed&&r>=-2.4){
      warmed=true;
-     for(const img of gallery.querySelectorAll('img')){
-       img.loading='eager';img.decode().catch(()=>{});
-     }
+     if(cardImages.some(img=>!img.complete||!img.naturalWidth))loadCardMedia().catch(()=>{});
    }
    if(force||y<=story.finish||old<story.finish){
      const p=story.frameAt(Math.min(story.finish,y));
@@ -328,7 +343,7 @@ function track(){
 }
 addEventListener('scroll',track,{passive:true});
 addEventListener('resize',()=>{track();if(reduced)carousel(position)});
-addEventListener('load',()=>{track();if(location.hash&&location.hash!=='#tour')go(location.hash.substring(1))});
+addEventListener(reduced?'load':'show-ready',()=>{track();if(location.hash&&location.hash!=='#tour')go(location.hash.substring(1))});
 
 
 let giftValue=data.gift.valuesRub[0],chosen;

@@ -1,6 +1,6 @@
 // Re-measure wrapped lines in the chosen font, retaining emphasis and real text.
 window.lines=(()=>{
- const originals=new WeakMap(),groups=new Map();
+ const originals=new WeakMap(),groups=new Map(),painted=new WeakMap();
  const sat=x=>Math.min(1,Math.max(0,x));
  function split(el){
    if(!originals.has(el))originals.set(el,el.innerHTML);
@@ -37,16 +37,21 @@ window.lines=(()=>{
    for(const root of all('#hero,.scene,.heading,.gift-text,.qa-title,.december,.winter-copy')){
      root.querySelectorAll('h1,h2,p').forEach(split);
      groups.set(root,[...root.querySelectorAll('.eyebrow,.verse,.values,.line,.primary,.winter-price,.winter-terms')]);
+     painted.delete(root);
    }
    for(const row of all('#faq details')){
      split(row.querySelector('summary'));if(row.open)split(row.querySelector('p'));
      groups.set(row,[...row.querySelectorAll('summary .verse')]);
+     painted.delete(row);
    }
  }
  function show(root,enter,exit=0,progress=enter*.5+exit*.5){
    const parts=groups.get(root);if(!parts)return;
+   const previous=painted.get(root);
+   if(previous&&previous[0]===enter&&previous[1]===exit&&previous[2]===progress)return;
+   painted.set(root,[enter,exit,progress]);
    const question=root.tagName==='DETAILS';
-   const drift=(smoothStep(progress)-.5)*Math.min(32,innerWidth*.038);
+   const drift=(smoothStep(progress)-.5)*Math.min(10,innerWidth*.02);
    let bodyLine=0;
    parts.forEach(item=>{
      const title=item.parentNode.matches('h1,h2');
@@ -60,10 +65,10 @@ window.lines=(()=>{
      if(title){
        if(item.parentNode.childElementCount>1){
          const sign=Number(item.style.getPropertyValue('--line'))%2?-1:1;
-         dx=sign*((on-1+off)*Math.min(innerWidth*.12,165)+drift);
+         dx=sign*((on-1+off)*Math.min(innerWidth*.035,24)+drift);
          dy=0;
        }else{
-         dy=38*(1-on)-drift*.52-32*off;
+         dy=22*(1-on)-drift*.52-15*off;
        }
      }
      if(button){
@@ -80,8 +85,8 @@ window.lines=(()=>{
 
    if(distance>=-r*.25&&distance<=r*1.35){
      const u=distance/r;
-     for(const card of cards){
-       card.querySelectorAll('.star,.title,.meta,.price,.detail').forEach((el,i)=>{
+     for(const labels of cardLabels){
+       labels.forEach((el,i)=>{
          const amount=smoothStep((u-.1-i*.055)/.37);
          el.style.translate='0 '+(15*(1-amount))+'px';
          el.style.opacity=amount;
@@ -128,15 +133,15 @@ window.lines=(()=>{
 
 // The carousel, the gift photo, and later chapters use the same pinned viewport.
 window.chapters=(()=>{
- const flow=$('.qa-flow'), gift=$('#gift'), faq=$('#questions'), night=$('#winter');
+ const gift=$('#gift'), faq=$('#questions'), night=$('#winter');
  const curtain=$('.interlude'), print=$('.tracery'), photo=$('.gift-photo');
  const rows=all('#faq details'), gifts=$('.gift-text'), title=$('.qa-title');
  const read=3.64;
  const sat=n=>Math.min(1,Math.max(0,n)), mix=(t,a,b)=>smoothStep((t-a)/(b-a));
- let vh,extra,end,lead,over=0,locations=[],last=-1,winterDraw=()=>{};
+ let vh,lead,last=-1,winterDraw=()=>{};
 
  function target(name){
-   const at={gift:1.75,questions:read,night:lead, winter:lead+2.23,faqEnd:stepMode?read:4.15+extra};
+   const at={gift:1.75,questions:read,night:lead,winter:lead+2.23,faqEnd:read};
    return routeStart()+routeTravel()+vh*at[name];
  }
  function layer(node,opacity,active){
@@ -146,7 +151,7 @@ window.chapters=(()=>{
  }
  function paint(t){
    last=t;
-   const enter=1.35, close=2.2, fall=stepMode?read+.13:4.26+extra;
+   const enter=1.35, close=2.2, fall=read+.24;
    const swap=t<close?0:t<fall?1:2;
    const u=sat((t-[0,close,fall][swap])/enter);
    const covering=mix(u,0,.46);
@@ -175,13 +180,10 @@ window.chapters=(()=>{
      lines.show(gifts,sat((t-.75)/.69),sat((t-2.1)/.63),sat((t-.75)/1.98));
    }
    if(b>0){
-     const y=Math.min(over,Math.max(0,(t-3.85)*vh));
-     if(!stepMode)flow.style.transform='translate3d(0,'+(-y)+'px,0)';
      const leave=sat((t-fall+.13)/.69);
      lines.show(title,sat((t-2.94)/.69),leave,sat((t-2.94)/(fall+.56-2.94)));
      rows.forEach((row,i)=>{
-       const show=stepMode?sat((t-2.93-i*.028)/.34):
-         sat((t-2.97-i*.044)/.40)*sat((vh*1.03-locations[i]+y)/(.11*vh));
+       const show=sat((t-2.93-i*.028)/.34);
        lines.show(row,show,leave);
        row.style.setProperty('--rule',show*(1-leave));
      });
@@ -190,28 +192,13 @@ window.chapters=(()=>{
  }
  function measure(){
    unit=journey.offsetHeight;vh=unit;
-   over=stepMode?0:Math.max(0,flow.offsetHeight-vh);
-   extra=over/vh;
-   locations=rows.map(r=>r.offsetTop);
-   lead=stepMode?read+.13+1.4:6.01+extra;end=lead+2.3;
-   timeline.measure(end);
+   lead=read+.24+1.4;
+   timeline.measure(lead+2.3);
  }
  function init(draw){
    if(reduced)return;
    winterDraw=draw;measure();
    timeline.sync();
-   if(stepMode)return;
-   new ResizeObserver(queueScrollRefresh).observe(flow);
-   for(const row of rows)row.addEventListener('toggle',()=>{
-     if(!row.open)return;
-     const origin=scrollY;
-     requestAnimationFrame(()=>{
-       if(!row.open||Math.abs(scrollY-origin)>2)return;
-       measure();
-       const rect=row.getBoundingClientRect(),needed=rect.bottom-story.stage.clientHeight*.92;
-       if(needed>0)jump(Math.min(target('faqEnd'),Math.max(scrollY,routeStart()+routeTravel()+3.85*vh)+needed));
-     });
-   });
  }
  return {target,measure,init,paint,redraw(){if(last>=0)paint(last)}};
 })();
